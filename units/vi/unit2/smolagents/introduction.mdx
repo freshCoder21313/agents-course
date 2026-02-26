@@ -1,0 +1,66 @@
+# Giới thiệu về `smolagents`
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/smolagents/thumbnail.jpg" alt="Unit 2.1 Thumbnail"/>
+
+Chào mừng bạn đến với mô-đun này, nơi bạn sẽ học **cách xây dựng các agent hiệu quả** bằng cách sử dụng thư viện [`smolagents`](https://github.com/huggingface/smolagents), cung cấp một framework gọn nhẹ để tạo ra các AI agent có khả năng.  
+
+`smolagents` là một thư viện của Hugging Face; do đó, chúng mình rất cảm kích sự ủng hộ của bạn bằng cách **đánh sao (star)** cho [`kho lưu trữ (repository)`](https://github.com/huggingface/smolagents) của smolagents:
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/smolagents/star_smolagents.gif" alt="staring smolagents"/>
+
+## Tổng quan Mô-đun
+
+Mô-đun này cung cấp một cái nhìn tổng quan toàn diện về các khái niệm chính và chiến lược thực tế để xây dựng các agent thông minh bằng cách sử dụng `smolagents`. 
+
+Với rất nhiều open-source framework hiện có, điều cần thiết là phải hiểu các thành phần và khả năng làm cho `smolagents` trở thành một tùy chọn hữu ích hoặc xác định khi nào một giải pháp khác có thể phù hợp hơn. 
+
+Chúng ta sẽ khám phá các loại agent quan trọng, bao gồm Code Agents được thiết kế cho các tác vụ phát triển phần mềm, Tool Calling Agents để tạo ra các quy trình làm việc mô-đun theo hướng chức năng, và Retrieval Agents truy cập và tổng hợp thông tin. 
+
+Ngoài ra, chúng ta sẽ đề cập đến việc điều phối nhiều agent cũng như việc tích hợp khả năng thị giác và duyệt web, mở ra những khả năng mới cho các ứng dụng động và nhận biết ngữ cảnh.
+
+Trong chương này, Alfred, agent từ Chương 1, sẽ trở lại. Lần này, anh ấy đang sử dụng framework `smolagents` cho các hoạt động nội bộ của mình. Cùng nhau, chúng ta sẽ khám phá các khái niệm chính đằng sau framework này khi Alfred giải quyết các nhiệm vụ khác nhau. Alfred đang tổ chức một bữa tiệc tại Wayne Manor trong khi gia đình Wayne 🦇 đi vắng, và anh ấy có rất nhiều việc phải làm. Hãy tham gia cùng chúng mình khi chúng mình giới thiệu hành trình của anh ấy và cách anh ấy xử lý các nhiệm vụ này với `smolagents`!
+
+> [!TIP]
+> Trong chương này, bạn sẽ học cách xây dựng các AI agent với thư viện `smolagents`. Các agent của bạn sẽ có thể tìm kiếm dữ liệu, thực thi mã và tương tác với các trang web. Bạn cũng sẽ học cách kết hợp nhiều agent để tạo ra các hệ thống mạnh mẽ hơn.
+
+![Alfred the agent](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit1/this-is-alfred.jpg)
+
+## Nội dung
+
+Trong chương này về `smolagents`, chúng ta bao gồm:  
+
+### 1️⃣ [Tại sao nên sử dụng smolagents](./why_use_smolagents)
+
+`smolagents` là một trong nhiều agent frameworks mã nguồn mở có sẵn để phát triển ứng dụng. Các tùy chọn thay thế bao gồm `LlamaIndex` và `LangGraph`, cũng được đề cập trong các mô-đun khác trong khóa học này. `smolagents` cung cấp một số tính năng chính có thể làm cho nó rất phù hợp với các trường hợp sử dụng cụ thể, nhưng chúng ta nên luôn xem xét tất cả các tùy chọn khi chọn một framework. Chúng ta sẽ khám phá những ưu điểm và hạn chế của việc sử dụng `smolagents`, giúp bạn đưa ra quyết định sáng suốt dựa trên yêu cầu của dự án.
+
+### 2️⃣ [CodeAgents](./code_agents)
+
+`CodeAgents` là loại agent chính trong `smolagents`. Thay vì tạo ra JSON hoặc văn bản, các agent này tạo ra mã Python để thực hiện hành động. Mô-đun này khám phá mục đích, chức năng của chúng và cách chúng hoạt động, cùng với các ví dụ thực hành để giới thiệu các khả năng của chúng.  
+
+### 3️⃣ [ToolCallingAgents](./tool_calling_agents)
+
+`ToolCallingAgents` là loại agent thứ hai được `smolagents` hỗ trợ. Không giống như `CodeAgents` tạo ra mã Python, các agent này dựa trên các khối JSON/văn bản mà hệ thống phải phân tích và diễn giải để thực thi hành động. Mô-đun này bao gồm chức năng của chúng, sự khác biệt chính của chúng so với `CodeAgents` và cung cấp một ví dụ để minh họa việc sử dụng chúng.
+
+### 4️⃣ [Tools (Công cụ)](./tools)
+
+Như chúng ta đã thấy trong Chương 1, các công cụ là các hàm mà một LLM có thể sử dụng trong một hệ thống agent, và chúng hoạt động như các khối xây dựng thiết yếu cho hành vi của agent. Mô-đun này đề cập đến cách tạo các công cụ, cấu trúc của chúng và các phương pháp triển khai khác nhau bằng cách sử dụng lớp `Tool` hoặc trình trang trí (decorator) `@tool`. Bạn cũng sẽ tìm hiểu về hộp công cụ mặc định, cách chia sẻ công cụ với cộng đồng và cách tải các công cụ do cộng đồng đóng góp để sử dụng trong các agent của bạn.
+
+### 5️⃣ [Retrieval Agents](./retrieval_agents)
+
+Retrieval agents cho phép các model truy cập vào cơ sở tri thức, giúp có thể tìm kiếm, tổng hợp và truy xuất thông tin từ nhiều nguồn. Chúng tận dụng vector stores để truy xuất hiệu quả và triển khai các mẫu **Retrieval-Augmented Generation (RAG)**. Những agent này đặc biệt hữu ích để tích hợp tìm kiếm trên web với cơ sở tri thức tùy chỉnh trong khi vẫn duy trì bối cảnh hội thoại thông qua hệ thống bộ nhớ. Mô-đun này khám phá các chiến lược triển khai, bao gồm các cơ chế dự phòng để truy xuất thông tin mạnh mẽ.
+
+### 6️⃣ [Hệ thống Đa Agent (Multi-Agent Systems)](./multi_agent_systems)
+
+Việc điều phối nhiều agent một cách hiệu quả là rất quan trọng để xây dựng các hệ thống đa agent mạnh mẽ. Bằng cách kết hợp các agent có các khả năng khác nhau—chẳng hạn như một web search agent với một code execution agent—bạn có thể tạo ra các giải pháp tinh vi hơn. Mô-đun này tập trung vào thiết kế, triển khai và quản lý các hệ thống đa agent để tối đa hóa hiệu quả và độ tin cậy.  
+
+### 7️⃣ [Vision and Browser agents](./vision_agents)
+
+Vision agents mở rộng khả năng của các agent truyền thống bằng cách kết hợp **Vision-Language Models (VLMs)**, cho phép chúng xử lý và diễn giải thông tin hình ảnh. Mô-đun này khám phá cách thiết kế và tích hợp các agent được cung cấp sức mạnh bởi VLM, mở khóa các chức năng nâng cao như suy luận dựa trên hình ảnh, phân tích dữ liệu hình ảnh và các tương tác đa phương thức (multimodal). Chúng ta cũng sẽ sử dụng vision agents để xây dựng một browser agent có thể duyệt web và trích xuất thông tin từ đó.
+
+## Tài nguyên
+
+- [Tài liệu smolagents](https://huggingface.co/docs/smolagents) - Tài liệu chính thức cho thư viện smolagents
+- [Xây dựng các Agent Hiệu quả](https://www.anthropic.com/research/building-effective-agents) - Bài báo nghiên cứu về kiến trúc của agent
+- [Hướng dẫn về Agent](https://huggingface.co/docs/smolagents/tutorials/building_good_agents) - Các phương pháp hay nhất để xây dựng các agent đáng tin cậy
+- [LangGraph Agents](https://langchain-ai.github.io/langgraph/) - Các ví dụ bổ sung về việc triển khai agent
+- [Hướng dẫn về Function Calling](https://platform.openai.com/docs/guides/function-calling) - Hiểu về việc gọi hàm trong LLMs
+- [Thực tiễn tốt nhất về RAG](https://www.pinecone.io/learn/retrieval-augmented-generation/) - Hướng dẫn triển khai RAG hiệu quả

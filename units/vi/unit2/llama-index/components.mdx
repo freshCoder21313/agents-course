@@ -1,0 +1,247 @@
+# Các thành phần trong LlamaIndex là gì?
+
+Bạn có nhớ Alfred, người bạn agent quản gia hữu ích của chúng ta từ Chương 1 không?
+Để hỗ trợ chúng ta hiệu quả, Alfred cần hiểu các yêu cầu của chúng ta và **chuẩn bị, tìm và sử dụng thông tin liên quan để giúp hoàn thành các nhiệm vụ.**
+Đây là nơi các thành phần của LlamaIndex phát huy tác dụng.
+
+Mặc dù LlamaIndex có nhiều thành phần, **chúng ta sẽ tập trung cụ thể vào thành phần `QueryEngine` (Công cụ Truy vấn).**
+Tại sao? Bởi vì nó có thể được sử dụng như một công cụ Retrieval-Augmented Generation (RAG) cho một agent.
+
+Vậy, RAG là gì? Các LLM được đào tạo trên khối lượng dữ liệu khổng lồ để học kiến thức chung.
+Tuy nhiên, chúng có thể không được đào tạo trên dữ liệu liên quan và cập nhật.
+RAG giải quyết vấn đề này bằng cách tìm và truy xuất thông tin liên quan từ dữ liệu của bạn và cung cấp thông tin đó cho LLM.
+
+![RAG](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/llama-index/rag.png)
+
+Bây giờ, hãy nghĩ về cách Alfred hoạt động:
+
+1. Bạn yêu cầu Alfred giúp lên kế hoạch cho một bữa tiệc tối
+2. Alfred cần kiểm tra lịch của bạn, sở thích ăn uống và các thực đơn thành công trước đây
+3. `QueryEngine` giúp Alfred tìm thông tin này và sử dụng nó để lên kế hoạch cho bữa tiệc tối
+
+Điều này làm cho `QueryEngine` **trở thành một thành phần chính để xây dựng các quy trình làm việc agentic RAG** trong LlamaIndex.
+Giống như Alfred cần tìm kiếm thông qua thông tin hộ gia đình của bạn để trở nên hữu ích, bất kỳ agent nào cũng cần một cách để tìm và hiểu dữ liệu liên quan.
+`QueryEngine` cung cấp chính xác khả năng này.
+
+Bây giờ, hãy đi sâu hơn một chút vào các thành phần và xem cách bạn có thể **kết hợp các thành phần để tạo ra một RAG pipeline.**
+
+## Tạo một RAG pipeline sử dụng các thành phần
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/llama-index/components.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Có năm giai đoạn chính trong RAG, đến lượt nó sẽ là một phần của hầu hết các ứng dụng lớn hơn mà bạn xây dựng. Đó là:
+
+1. **Loading (Tải)**: điều này đề cập đến việc đưa dữ liệu của bạn từ nơi nó tồn tại -- cho dù đó là tệp văn bản, PDF, một trang web khác, cơ sở dữ liệu hay API -- vào quy trình làm việc của bạn. LlamaHub cung cấp hàng trăm tích hợp để lựa chọn.
+2. **Indexing (Lập chỉ mục)**: điều này có nghĩa là tạo cấu trúc dữ liệu cho phép truy vấn dữ liệu. Đối với LLM, điều này gần như luôn có nghĩa là tạo vector embeddings. Đó là các biểu diễn số của ý nghĩa dữ liệu. Lập chỉ mục cũng có thể đề cập đến nhiều chiến lược metadata khác để giúp dễ dàng tìm thấy dữ liệu liên quan theo ngữ cảnh một cách chính xác dựa trên các thuộc tính.
+3. **Storing (Lưu trữ)**: sau khi dữ liệu của bạn được lập chỉ mục, bạn sẽ muốn lưu trữ chỉ mục của mình, cũng như các metadata khác, để tránh phải lập chỉ mục lại.
+4. **Querying (Truy vấn)**: đối với bất kỳ chiến lược lập chỉ mục nào, có nhiều cách bạn có thể sử dụng LLM và cấu trúc dữ liệu LlamaIndex để truy vấn, bao gồm truy vấn phụ (sub-queries), truy vấn nhiều bước (multi-step queries) và chiến lược lai (hybrid strategies).
+5. **Evaluation (Đánh giá)**: một bước quan trọng trong bất kỳ luồng nào là kiểm tra mức độ hiệu quả của nó so với các chiến lược khác hoặc khi bạn thực hiện thay đổi. Đánh giá cung cấp các thước đo khách quan về mức độ chính xác, trung thực và nhanh chóng của các phản hồi đối với các truy vấn.
+
+Tiếp theo, hãy xem cách chúng ta có thể tái tạo các giai đoạn này bằng cách sử dụng các thành phần.
+
+### Tải và nhúng (embedding) tài liệu
+
+Như đã đề cập trước đây, LlamaIndex có thể hoạt động trên dữ liệu của riêng bạn, tuy nhiên, **trước khi truy cập dữ liệu, chúng ta cần tải nó.**
+Có ba cách chính để tải dữ liệu vào LlamaIndex:
+
+1. `SimpleDirectoryReader`: Một trình tải tích hợp sẵn cho nhiều loại tệp từ một thư mục cục bộ.
+2. `LlamaParse`: LlamaParse, công cụ chính thức của LlamaIndex để phân tích cú pháp PDF, có sẵn dưới dạng API được quản lý.
+3. `LlamaHub`: Một sổ đăng ký của hàng trăm thư viện tải dữ liệu để nhập dữ liệu từ bất kỳ nguồn nào.
+
+> [!TIP]
+> Làm quen với các trình tải <a href="https://docs.llamaindex.ai/en/stable/module_guides/loading/connector/">LlamaHub</a> và trình phân tích cú pháp <a href="https://github.com/run-llama/llama_cloud_services/blob/main/parse.md">LlamaParse</a> cho các nguồn dữ liệu phức tạp hơn.
+
+**Cách đơn giản nhất để tải dữ liệu là với `SimpleDirectoryReader`.**
+Thành phần linh hoạt này có thể tải nhiều loại tệp khác nhau từ một thư mục và chuyển đổi chúng thành các đối tượng `Document` mà LlamaIndex có thể làm việc.
+Hãy xem cách chúng ta có thể sử dụng `SimpleDirectoryReader` để tải dữ liệu từ một thư mục.
+
+```python
+from llama_index.core import SimpleDirectoryReader
+
+reader = SimpleDirectoryReader(input_dir="path/to/directory")
+documents = reader.load_data()
+```
+
+Sau khi tải tài liệu của chúng ta, chúng ta cần chia chúng thành các phần nhỏ hơn gọi là đối tượng `Node`.
+Một `Node` chỉ là một đoạn văn bản từ tài liệu gốc dễ dàng hơn cho AI làm việc, trong khi nó vẫn có tham chiếu đến đối tượng `Document` gốc.
+
+`IngestionPipeline` giúp chúng ta tạo các node này thông qua hai chuyển đổi chính.
+1. `SentenceSplitter` chia nhỏ tài liệu thành các đoạn có thể quản lý được bằng cách tách chúng tại các ranh giới câu tự nhiên.
+2. `HuggingFaceEmbedding` chuyển đổi từng đoạn thành numerical embeddings - các biểu diễn vector nắm bắt ý nghĩa ngữ nghĩa theo cách mà AI có thể xử lý hiệu quả.
+
+Quá trình này giúp chúng ta tổ chức tài liệu của mình theo cách hữu ích hơn cho việc tìm kiếm và phân tích.
+
+```python
+from llama_index.core import Document
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from llama_index.core.node_parser import SentenceSplitter
+from llama_index.core.ingestion import IngestionPipeline
+
+# tạo pipeline với các chuyển đổi
+pipeline = IngestionPipeline(
+    transformations=[
+        SentenceSplitter(chunk_overlap=0),
+        HuggingFaceEmbedding(model_name="BAAI/bge-small-en-v1.5"),
+    ]
+)
+
+nodes = await pipeline.arun(documents=[Document.example()])
+```
+
+
+### Lưu trữ và lập chỉ mục tài liệu
+
+Sau khi tạo các đối tượng `Node`, chúng ta cần lập chỉ mục chúng để làm cho chúng có thể tìm kiếm được, nhưng trước khi có thể làm điều đó, chúng ta cần một nơi để lưu trữ dữ liệu của mình.
+
+Vì chúng ta đang sử dụng ingestion pipeline, chúng ta có thể đính kèm trực tiếp một vector store vào pipeline để điền vào nó.
+Trong trường hợp này, chúng ta sẽ sử dụng `Chroma` để lưu trữ tài liệu của mình.
+
+<details>
+<summary>Cài đặt ChromaDB</summary>
+
+Như được giới thiệu trong <a href="./llama-hub">phần về LlamaHub</a>, chúng ta có thể cài đặt vector store ChromaDB bằng lệnh sau:
+
+```bash
+pip install llama-index-vector-stores-chroma
+```
+</details>
+
+```python
+import chromadb
+from llama_index.vector_stores.chroma import ChromaVectorStore
+
+db = chromadb.PersistentClient(path="./alfred_chroma_db")
+chroma_collection = db.get_or_create_collection("alfred")
+vector_store = ChromaVectorStore(chroma_collection=chroma_collection)
+
+pipeline = IngestionPipeline(
+    transformations=[
+        SentenceSplitter(chunk_size=25, chunk_overlap=0),
+        HuggingFaceEmbedding(model_name="BAAI/bge-small-en-v1.5"),
+    ],
+    vector_store=vector_store,
+)
+```
+
+> [!TIP]
+> Tổng quan về các vector store khác nhau có thể được tìm thấy trong <a href="https://docs.llamaindex.ai/en/stable/module_guides/storing/vector_stores/">tài liệu LlamaIndex</a>.
+
+
+Đây là nơi vector embeddings phát huy tác dụng - bằng cách nhúng cả truy vấn và các node trong cùng một không gian vector, chúng ta có thể tìm thấy các kết quả phù hợp.
+`VectorStoreIndex` xử lý việc này cho chúng ta, sử dụng cùng một embedding model mà chúng ta đã sử dụng trong quá trình nhập liệu để đảm bảo tính nhất quán.
+
+Hãy xem cách tạo chỉ mục này từ vector store và embeddings của chúng ta:
+
+```python
+from llama_index.core import VectorStoreIndex
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+
+embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-small-en-v1.5")
+index = VectorStoreIndex.from_vector_store(vector_store, embed_model=embed_model)
+```
+
+Tất cả thông tin được tự động lưu giữ trong đối tượng `ChromaVectorStore` và đường dẫn thư mục đã truyền.
+
+Tuyệt vời! Bây giờ chúng ta có thể lưu và tải chỉ mục của mình một cách dễ dàng, hãy khám phá cách truy vấn nó theo những cách khác nhau.
+
+### Truy vấn VectorStoreIndex với prompts và LLMs
+
+Trước khi chúng ta có thể truy vấn chỉ mục của mình, chúng ta cần chuyển đổi nó sang giao diện truy vấn. Các tùy chọn chuyển đổi phổ biến nhất là:
+
+- `as_retriever`: Để truy xuất tài liệu cơ bản, trả về danh sách các đối tượng `NodeWithScore` với điểm tương đồng
+- `as_query_engine`: Cho các tương tác hỏi-đáp đơn lẻ, trả về phản hồi bằng văn bản
+- `as_chat_engine`: Cho các tương tác hội thoại duy trì bộ nhớ qua nhiều tin nhắn, trả về phản hồi bằng văn bản sử dụng lịch sử trò chuyện và ngữ cảnh được lập chỉ mục
+
+Chúng ta sẽ tập trung vào query engine (công cụ truy vấn) vì nó phổ biến hơn cho các tương tác giống như agent.
+Chúng ta cũng chuyển một LLM vào query engine để sử dụng cho phản hồi.
+
+```python
+from llama_index.llms.huggingface_api import HuggingFaceInferenceAPI
+
+llm = HuggingFaceInferenceAPI(model_name="Qwen/Qwen2.5-Coder-32B-Instruct")
+query_engine = index.as_query_engine(
+    llm=llm,
+    response_mode="tree_summarize",
+)
+query_engine.query("Ý nghĩa cuộc sống là gì?")
+# Ý nghĩa cuộc sống là 42
+```
+
+### Xử lý Phản hồi (Response Processing)
+
+Về cơ bản, query engine không chỉ sử dụng LLM để trả lời câu hỏi mà còn sử dụng `ResponseSynthesizer` như một chiến lược để xử lý phản hồi.
+Một lần nữa, điều này hoàn toàn có thể tùy chỉnh nhưng có ba chiến lược chính hoạt động tốt ngay lập tức:
+
+- `refine`: tạo và tinh chỉnh câu trả lời bằng cách tuần tự đi qua từng đoạn văn bản được truy xuất. Điều này tạo ra một cuộc gọi LLM riêng biệt cho mỗi Node/đoạn được truy xuất.
+- `compact` (mặc định): tương tự như tinh chỉnh nhưng nối các đoạn lại trước, dẫn đến ít cuộc gọi LLM hơn.
+- `tree_summarize`: tạo câu trả lời chi tiết bằng cách đi qua từng đoạn văn bản được truy xuất và tạo cấu trúc cây của câu trả lời.
+
+> [!TIP]
+> Kiểm soát chi tiết các quy trình truy vấn của bạn với <a href="https://docs.llamaindex.ai/en/stable/module_guides/deploying/query_engine/usage_pattern/#low-level-composition-api">low-level composition API</a>. API này cho phép bạn tùy chỉnh và tinh chỉnh từng bước của quá trình truy vấn để phù hợp với nhu cầu chính xác của bạn, điều này cũng kết hợp tuyệt vời với <a href="https://docs.llamaindex.ai/en/stable/module_guides/workflow/">Workflows</a>
+
+Mô hình ngôn ngữ sẽ không phải lúc nào cũng hoạt động theo những cách có thể đoán trước được, vì vậy chúng ta không thể chắc chắn rằng câu trả lời chúng ta nhận được luôn chính xác. Chúng ta có thể giải quyết vấn đề này bằng cách **đánh giá chất lượng của câu trả lời**.
+
+### Đánh giá và khả năng quan sát
+
+LlamaIndex cung cấp **các công cụ đánh giá tích hợp sẵn để đánh giá chất lượng phản hồi.**
+Các bộ đánh giá này tận dụng LLM để phân tích phản hồi trên các khía cạnh khác nhau.
+Hãy xem xét ba bộ đánh giá chính có sẵn:
+
+- `FaithfulnessEvaluator`: Đánh giá mức độ trung thực của câu trả lời bằng cách kiểm tra xem câu trả lời có được hỗ trợ bởi ngữ cảnh hay không.
+- `AnswerRelevancyEvaluator`: Đánh giá mức độ liên quan của câu trả lời bằng cách kiểm tra xem câu trả lời có liên quan đến câu hỏi hay không.
+- `CorrectnessEvaluator`: Đánh giá tính chính xác của câu trả lời bằng cách kiểm tra xem câu trả lời có đúng hay không.
+
+> [!TIP]
+> Bạn muốn tìm hiểu thêm về khả năng quan sát và đánh giá agent? Tiếp tục hành trình của bạn với <a href="https://huggingface.co/learn/agents-course/bonus-unit2/introduction">Chương bổ trợ 2</a>.
+
+```python
+from llama_index.core.evaluation import FaithfulnessEvaluator
+
+query_engine = # từ phần trước
+llm = # từ phần trước
+
+# truy vấn chỉ mục
+evaluator = FaithfulnessEvaluator(llm=llm)
+response = query_engine.query(
+    "Những trận chiến nào đã diễn ra ở Thành phố New York trong Cách mạng Mỹ?"
+)
+eval_result = evaluator.evaluate_response(response=response)
+eval_result.passing
+```
+
+Ngay cả khi không có đánh giá trực tiếp, chúng ta có thể **có được cái nhìn sâu sắc về cách hệ thống của chúng ta đang hoạt động thông qua khả năng quan sát.**
+Điều này đặc biệt hữu ích khi chúng ta đang xây dựng các quy trình làm việc phức tạp hơn và muốn hiểu cách từng thành phần đang hoạt động.
+
+<details>
+<summary>Cài đặt LlamaTrace</summary>
+
+Như được giới thiệu trong <a href="./llama-hub">phần về LlamaHub</a>, chúng ta có thể cài đặt LlamaTrace callback từ Arize Phoenix với lệnh sau:
+
+```bash
+pip install -U llama-index-callbacks-arize-phoenix
+```
+
+Ngoài ra, chúng ta cần đặt biến môi trường `PHOENIX_API_KEY` thành khóa API LlamaTrace của mình. Chúng ta có thể lấy khóa này bằng cách:
+- Tạo tài khoản tại [LlamaTrace](https://llamatrace.com/login)
+- Tạo khóa API trong cài đặt tài khoản của bạn
+- Sử dụng khóa API trong mã bên dưới để bật tính năng theo dõi (tracing)
+
+</details>
+
+```python
+import llama_index
+import os
+
+PHOENIX_API_KEY = "<PHOENIX_API_KEY>"
+os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"api_key={PHOENIX_API_KEY}"
+llama_index.core.set_global_handler(
+    "arize_phoenix",
+    endpoint="https://llamatrace.com/v1/traces"
+)
+```
+
+> [!TIP]
+> Bạn muốn tìm hiểu thêm về các thành phần và cách sử dụng chúng? Tiếp tục hành trình của bạn với <a href="https://docs.llamaindex.ai/en/stable/module_guides/">Components Guides</a> hoặc <a href="https://docs.llamaindex.ai/en/stable/understanding/rag/">Guide on RAG</a>.
+
+Chúng ta đã thấy cách sử dụng các thành phần để tạo một `QueryEngine`. Bây giờ, hãy xem cách chúng ta có thể **sử dụng `QueryEngine` như một công cụ cho một agent!**

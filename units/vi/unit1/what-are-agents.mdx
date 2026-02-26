@@ -62,6 +62,20 @@ Phần này đại diện cho **mọi thứ Agent có thể làm**.
 
 **Phạm vi hành động khả thi** phụ thuộc vào **những gì Agent được trang bị**. Ví dụ: vì con người không có cánh, chúng ta không thể thực hiện Action "bay", nhưng có thể thực hiện các Actions như "đi bộ", "chạy", "nhảy", "cầm nắm", v.v.
 
+### Phổ "Agency" (Tính chủ động)
+
+Theo định nghĩa này, Agents tồn tại trên một phổ liên tục với mức độ chủ động tăng dần:
+
+| Mức độ Agency | Mô tả | Gọi là gì | Mẫu ví dụ |
+| --- | --- | --- | --- |
+| ☆☆☆ | Đầu ra của Agent không ảnh hưởng đến luồng chương trình | Bộ xử lý đơn giản | `process_llm_output(llm_response)` |
+| ★☆☆ | Đầu ra của Agent xác định luồng điều khiển cơ bản | Router (Bộ định tuyến) | `if llm_decision(): path_a() else: path_b()` |
+| ★★☆ | Đầu ra của Agent xác định việc thực thi hàm | Tool caller | `run_function(llm_chosen_tool, llm_chosen_args)` |
+| ★★★ | Đầu ra của Agent kiểm soát vòng lặp và sự tiếp tục của chương trình | Multi-step Agent (Agent đa bước) | `while llm_should_continue(): execute_next_step()` |
+| ★★★ | Một quy trình agent có thể khởi động một quy trình agent khác | Multi-Agent | `if llm_trigger(): execute_agent()` |
+
+Bảng từ [hướng dẫn khái niệm smolagents](https://huggingface.co/docs/smolagents/conceptual_guides/intro_agents).
+
 ## Loại mô hình AI nào được dùng cho Agents?
 
 Mô hình AI phổ biến nhất trong Agents là Mô hình ngôn ngữ lớn (LLM), nhận đầu vào là **Văn bản** và cũng xuất ra **Văn bản**.

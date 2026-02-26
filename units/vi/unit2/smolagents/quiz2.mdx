@@ -1,0 +1,147 @@
+# Bài kiểm tra nhỏ (Không lấy điểm) [[quiz2]]
+
+Đã đến lúc kiểm tra sự hiểu biết của bạn về các phần *Code Agents*, *Tool Calling Agents*, và *Tools*. Bài kiểm tra này là tùy chọn và không được chấm điểm.
+
+---
+
+### Q1: Sự khác biệt chính giữa việc tạo một công cụ với decorator `@tool` so với việc tạo một lớp con của `Tool` trong smolagents là gì?
+
+Câu nào mô tả tốt nhất sự phân biệt giữa hai phương pháp này để định nghĩa các công cụ?
+
+<Question
+choices={[
+  {
+    text: "Sử dụng decorator <code>@tool</code> là bắt buộc đối với các công cụ dựa trên truy xuất, trong khi các lớp con của <code>Tool</code> chỉ dành cho các tác vụ tạo văn bản",
+    explain: "Cả hai phương pháp đều có thể được sử dụng cho bất kỳ loại công cụ nào, bao gồm các công cụ dựa trên truy xuất hoặc tạo văn bản.",
+  },
+  {
+    text: "Decorator <code>@tool</code> được khuyến nghị cho các công cụ dựa trên hàm đơn giản, trong khi các lớp con của <code>Tool</code> cung cấp tính linh hoạt hơn cho chức năng phức tạp hoặc siêu dữ liệu tùy chỉnh",
+    explain: "Điều này là chính xác. Phương pháp decorator đơn giản hơn, nhưng việc phân lớp cho phép hành vi tùy chỉnh nhiều hơn.",
+    correct: true
+  },
+  {
+    text: "<code>@tool</code> chỉ có thể được sử dụng trong các hệ thống đa agent, trong khi tạo một lớp con <code>Tool</code> dành cho các kịch bản agent đơn lẻ",
+    explain: "Tất cả các agent (đơn lẻ hoặc nhiều) đều có thể sử dụng một trong hai phương pháp để định nghĩa các công cụ; không có hạn chế như vậy.",
+  },
+  {
+    text: "Trang trí một hàm bằng <code>@tool</code> thay thế nhu cầu về một docstring, trong khi các lớp con không được bao gồm docstrings",
+    explain: "Cả hai phương pháp đều được hưởng lợi từ các docstring rõ ràng. Decorator không thay thế chúng, và một lớp con vẫn có thể có các docstring.",
+  }
+]}
+/>
+
+---
+
+### Q2: Một CodeAgent xử lý các tác vụ nhiều bước bằng cách sử dụng phương pháp ReAct (Reason + Act) như thế nào?
+
+Câu nào mô tả chính xác cách CodeAgent thực thi một loạt các bước để giải quyết một tác vụ?
+
+<Question
+choices={[
+  {
+    text: "Nó chuyển mỗi bước cho một agent khác nhau trong một hệ thống đa agent, sau đó kết hợp các kết quả",
+    explain: "Mặc dù các hệ thống đa agent có thể phân phối các tác vụ, bản thân CodeAgent có thể tự xử lý nhiều bước bằng cách sử dụng ReAct.",
+  },
+  {
+    text: "Nó lưu trữ mọi hành động trong JSON để dễ dàng phân tích cú pháp trước khi thực thi tất cả cùng một lúc",
+    explain: "Hành vi này khớp với phương pháp tiếp cận dựa trên JSON của ToolCallingAgent, không phải CodeAgent.",
+  },
+  {
+    text: "Nó xoay vòng qua việc viết những suy nghĩ bên trong, tạo mã Python, thực thi mã và ghi lại kết quả cho đến khi đạt được câu trả lời cuối cùng",
+    explain: "Chính xác. Điều này mô tả mẫu ReAct mà CodeAgent sử dụng, bao gồm suy luận lặp lại và thực thi mã.",
+    correct: true
+  },
+  {
+    text: "Nó dựa vào một mô-đun thị giác để xác thực đầu ra mã trước khi tiếp tục bước tiếp theo",
+    explain: "Các khả năng thị giác được hỗ trợ trong smolagents, nhưng chúng không phải là yêu cầu mặc định cho CodeAgent hoặc phương pháp tiếp cận ReAct.",
+  }
+]}
+/>
+
+---
+
+### Q3: Điều nào sau đây là một lợi thế chính của việc chia sẻ một công cụ trên Hugging Face Hub?
+
+Chọn lý do tốt nhất tại sao một nhà phát triển có thể tải lên và chia sẻ công cụ tùy chỉnh của họ.
+
+<Question
+choices={[
+  {
+    text: "Nó tự động tích hợp công cụ với một MultiStepAgent cho retrieval-augmented generation",
+    explain: "Chia sẻ một công cụ không tự động thiết lập logic truy xuất hoặc nhiều bước. Nó chỉ làm cho công cụ có sẵn.",
+  },
+  {
+    text: "Nó cho phép những người khác khám phá, tái sử dụng và tích hợp công cụ của bạn vào smolagents của họ mà không cần thiết lập thêm",
+    explain: "Đúng. Chia sẻ trên Hub làm cho các công cụ có thể truy cập được cho bất kỳ ai (bao gồm cả chính bạn) để tải xuống và tái sử dụng nhanh chóng.",
+    correct: true
+  },
+  {
+    text: "Nó đảm bảo rằng chỉ các CodeAgent mới có thể gọi công cụ trong khi các ToolCallingAgent thì không thể",
+    explain: "Cả CodeAgent và ToolCallingAgent đều có thể gọi các công cụ được chia sẻ. Không có hạn chế theo loại agent.",
+  },
+  {
+    text: "Nó chuyển đổi công cụ của bạn thành một hàm có khả năng thị giác hoàn toàn để xử lý hình ảnh",
+    explain: "Chia sẻ công cụ không thay đổi chức năng của công cụ hoặc tự động thêm các khả năng thị giác.",
+  }
+]}
+/>
+
+---
+
+### Q4: ToolCallingAgent khác với CodeAgent ở cách nó thực thi các hành động. Câu nào là đúng?
+
+Chọn tùy chọn mô tả chính xác cách ToolCallingAgent hoạt động.
+
+<Question
+choices={[
+  {
+    text: "ToolCallingAgent chỉ tương thích với một hệ thống đa agent, trong khi CodeAgent có thể chạy một mình",
+    explain: "Bất kỳ agent nào cũng có thể được sử dụng một mình hoặc như một phần của hệ thống đa agent.",
+  },
+  {
+    text: "ToolCallingAgent ủy quyền tất cả suy luận cho một agent truy xuất riêng biệt, sau đó trả về một câu trả lời cuối cùng",
+    explain: "ToolCallingAgent vẫn sử dụng một LLM chính để suy luận; nó không chỉ dựa vào các agent truy xuất.",
+  },
+  {
+    text: "ToolCallingAgent xuất ra các hướng dẫn JSON chỉ định các lệnh gọi công cụ và các đối số, được phân tích cú pháp và thực thi",
+    explain: "Điều này là chính xác. ToolCallingAgent sử dụng phương pháp tiếp cận JSON để định nghĩa các lệnh gọi công cụ.",
+    correct: true
+  },
+  {
+    text: "ToolCallingAgent chỉ dành cho các tác vụ một bước và tự động dừng sau khi gọi một công cụ",
+    explain: "ToolCallingAgent có thể thực hiện nhiều bước nếu cần, giống như CodeAgent.",
+  }
+]}
+/>
+
+---
+
+### Q5: Những gì được bao gồm trong hộp công cụ mặc định của smolagents, và tại sao bạn lại sử dụng nó?
+
+Câu nào nắm bắt tốt nhất mục đích và nội dung của hộp công cụ mặc định trong smolagents?
+
+<Question
+choices={[
+  {
+    text: "Nó cung cấp một bộ các công cụ thường dùng như tìm kiếm DuckDuckGo, PythonInterpreterTool, và một công cụ trả lời cuối cùng để tạo nguyên mẫu nhanh chóng",
+    explain: "Chính xác. Hộp công cụ mặc định chứa các công cụ sẵn sàng này để dễ dàng tích hợp khi xây dựng các agent.",
+    correct: true
+  },
+  {
+    text: "Nó chỉ hỗ trợ các tác vụ dựa trên thị giác như phân loại hình ảnh hoặc OCR theo mặc định",
+    explain: "Mặc dù smolagents có thể tích hợp các tính năng dựa trên thị giác, hộp công cụ mặc định không chỉ hướng tới thị giác.",
+  },
+  {
+    text: "Nó chỉ dành cho các hệ thống đa agent và không tương thích với một CodeAgent đơn lẻ",
+    explain: "Hộp công cụ mặc định có thể được sử dụng bởi bất kỳ loại agent nào, cả thiết lập đơn lẻ hoặc đa agent.",
+  },
+  {
+    text: "Nó thêm chức năng dựa trên truy xuất nâng cao để trả lời câu hỏi quy mô lớn từ một vector store",
+    explain: "Mặc dù bạn có thể xây dựng các công cụ truy xuất, hộp công cụ mặc định không tự động cung cấp các tính năng RAG nâng cao.",
+  }
+]}
+/>
+
+---
+
+Chúc mừng bạn đã hoàn thành bài kiểm tra này! 🎉 Nếu có bất kỳ câu hỏi nào gây khó khăn cho bạn, hãy xem lại các phần *Code Agents*, *Tool Calling Agents*, hoặc *Tools* để củng cố sự hiểu biết của bạn. Nếu bạn đã làm tốt, bạn đang trên đường xây dựng các ứng dụng smolagents mạnh mẽ!

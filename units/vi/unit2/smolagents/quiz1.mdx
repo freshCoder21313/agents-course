@@ -1,0 +1,142 @@
+# Bài kiểm tra nhỏ (Không lấy điểm) [[quiz1]]
+
+Hãy kiểm tra sự hiểu biết của bạn về `smolagents` bằng một bài kiểm tra nhanh! Hãy nhớ rằng, việc tự kiểm tra giúp củng cố kiến thức và xác định các lĩnh vực có thể cần xem xét lại.
+
+Đây là một bài kiểm tra tùy chọn và không được chấm điểm.
+
+### Q1: Đâu là một trong những lợi thế chính của việc chọn `smolagents` so với các framework khác?
+Câu nào nắm bắt tốt nhất điểm mạnh cốt lõi của cách tiếp cận `smolagents`?
+
+<Question
+choices={[
+  {
+    text: "Nó sử dụng các tệp cấu hình có tính chuyên môn cao và có đường cong học tập dốc để đảm bảo chỉ những nhà phát triển chuyên gia mới có thể sử dụng nó",
+    explain: "smolagents được thiết kế cho sự đơn giản và độ phức tạp mã tối thiểu, không phải những đường cong học tập dốc.",
+  },
+  {
+    text: "Nó hỗ trợ phương pháp tiếp cận ưu tiên mã (code-first approach) với các lớp trừu tượng tối thiểu, cho phép các agent tương tác trực tiếp thông qua các lệnh gọi hàm Python",
+    explain: "Đúng vậy, smolagents nhấn mạnh một thiết kế đơn giản, lấy mã làm trung tâm với các lớp trừu tượng tối thiểu.",
+    correct: true
+  },
+  {
+    text: "Nó tập trung vào các hành động dựa trên JSON, loại bỏ nhu cầu cho các agent phải viết bất kỳ mã nào",
+    explain: "Mặc dù smolagents hỗ trợ các lệnh gọi công cụ dựa trên JSON (ToolCallingAgents), thư viện nhấn mạnh các phương pháp tiếp cận dựa trên mã với CodeAgents.",
+  },
+  {
+    text: "Nó tích hợp sâu với một nhà cung cấp LLM duy nhất và phần cứng chuyên dụng",
+    explain: "smolagents hỗ trợ nhiều nhà cung cấp mô hình và không yêu cầu phần cứng chuyên dụng.",
+  }
+]}
+/>
+
+---
+
+### Q2: Trong kịch bản nào bạn có khả năng hưởng lợi nhiều nhất từ việc sử dụng smolagents?
+Tình huống nào phù hợp với những gì smolagents làm tốt nhất?
+
+<Question
+choices={[
+  {
+    text: "Tạo nguyên mẫu hoặc thử nghiệm nhanh chóng với logic agent, đặc biệt khi ứng dụng của bạn tương đối đơn giản",
+    explain: "Đúng. smolagents được thiết kế để tạo agent đơn giản và nhanh nhẹn mà không mất quá nhiều công sức thiết lập.",
+    correct: true
+  },
+  {
+    text: "Xây dựng một hệ thống doanh nghiệp quy mô lớn nơi bạn cần hàng chục microservices và luồng dữ liệu thời gian thực",
+    explain: "Mặc dù có thể, smolagents tập trung nhiều hơn vào thử nghiệm lấy mã làm trung tâm, nhẹ nhàng hơn là cơ sở hạ tầng doanh nghiệp nặng nề.",
+  },
+  {
+    text: "Cần một framework chỉ hỗ trợ các LLM dựa trên đám mây và cấm suy luận cục bộ",
+    explain: "smolagents cung cấp tích hợp linh hoạt với các mô hình cục bộ hoặc được lưu trữ, không độc quyền LLM dựa trên đám mây.",
+  },
+  {
+    text: "Một kịch bản yêu cầu điều phối nâng cao, nhận thức đa phương thức và các tính năng quy mô doanh nghiệp ngay từ đầu",
+    explain: "Mặc dù bạn có thể tích hợp các khả năng nâng cao, bản thân smolagents rất nhẹ và tối giản ở cốt lõi của nó.",
+  }
+]}
+/>
+
+---
+
+### Q3: smolagents cung cấp tính linh hoạt trong việc tích hợp mô hình. Câu nào phản ánh tốt nhất cách tiếp cận của nó?
+Chọn mô tả chính xác nhất về cách smolagents tương tác với các LLM.
+
+<Question
+choices={[
+  {
+    text: "Nó chỉ cung cấp một mô hình tích hợp duy nhất và không cho phép tích hợp tùy chỉnh",
+    explain: "smolagents hỗ trợ nhiều backend khác nhau và các mô hình do người dùng xác định.",
+  },
+  {
+    text: "Nó yêu cầu bạn tự triển khai trình kết nối mô hình của riêng mình cho mọi lần sử dụng LLM",
+    explain: "Có nhiều trình kết nối dựng sẵn làm cho việc tích hợp LLM trở nên đơn giản.",
+  },
+  {
+    text: "Nó chỉ tích hợp với các LLM mã nguồn mở nhưng không tích hợp với các API thương mại",
+    explain: "smolagents có thể tích hợp với cả API mô hình mã nguồn mở và thương mại.",
+  },
+  {
+    text: "Nó có thể được sử dụng với nhiều loại LLM, cung cấp các lớp được định nghĩa trước như TransformersModel, InferenceClientModel, và LiteLLMModel",
+    explain: "Điều này là chính xác. smolagents hỗ trợ tích hợp mô hình linh hoạt thông qua các lớp khác nhau.",
+    correct: true
+  }
+]}
+/>
+
+---
+
+### Q4: smolagents xử lý cuộc tranh luận giữa các hành động dựa trên mã và các hành động dựa trên JSON như thế nào?
+Câu nào mô tả đúng triết lý của smolagents về các định dạng hành động?
+
+<Question
+choices={[
+  {
+    text: "Nó chỉ cho phép các hành động dựa trên JSON cho tất cả các tác vụ của agent, yêu cầu một trình phân tích cú pháp để trích xuất các lệnh gọi công cụ",
+    explain: "ToolCallingAgent sử dụng các lệnh gọi dựa trên JSON, nhưng smolagents cũng cung cấp tùy chọn CodeAgent chính để viết mã Python.",
+  },
+  {
+    text: "Nó tập trung vào các hành động dựa trên mã thông qua một CodeAgent nhưng cũng hỗ trợ các lệnh gọi công cụ dựa trên JSON với một ToolCallingAgent",
+    explain: "Đúng vậy, smolagents chủ yếu đề xuất các hành động dựa trên mã nhưng bao gồm một giải pháp thay thế dựa trên JSON cho những người dùng thích hoặc cần nó.",
+    correct: true
+  },
+  {
+    text: "Nó không cho phép bất kỳ lệnh gọi hàm bên ngoài nào, thay vào đó yêu cầu tất cả logic nằm hoàn toàn trong LLM",
+    explain: "smolagents được thiết kế đặc biệt để cấp cho LLM khả năng gọi các công cụ hoặc mã bên ngoài.",
+  },
+  {
+    text: "Nó yêu cầu người dùng chuyển đổi thủ công mọi đoạn mã thành đối tượng JSON trước khi chạy agent",
+    explain: "smolagents có thể tự động quản lý việc tạo đoạn mã trong đường dẫn CodeAgent, không cần chuyển đổi JSON thủ công.",
+  }
+]}
+/>
+
+---
+
+### Q5: smolagents tích hợp với Hugging Face Hub như thế nào để có thêm lợi ích?
+Câu nào mô tả chính xác một trong những lợi thế cốt lõi của việc tích hợp Hub?
+
+<Question
+choices={[
+  {
+    text: "Nó tự động nâng cấp tất cả các mô hình công khai lên các cấp độ giấy phép thương mại",
+    explain: "Tích hợp Hub không thay đổi cấp độ giấy phép cho các mô hình hoặc công cụ.",
+  },
+  {
+    text: "Nó vô hiệu hóa hoàn toàn suy luận cục bộ, chỉ bắt buộc sử dụng mô hình từ xa",
+    explain: "Người dùng vẫn có thể thực hiện suy luận cục bộ nếu họ muốn; việc đẩy lên Hub không ghi đè việc sử dụng cục bộ.",
+  },
+  {
+    text: "Nó cho phép bạn đẩy và chia sẻ các agent hoặc công cụ, làm cho chúng dễ dàng được khám phá và tái sử dụng bởi các nhà phát triển khác",
+    explain: "smolagents hỗ trợ tải lên các agent và công cụ lên HF Hub để những người khác có thể tái sử dụng.",
+    correct: true
+  },
+  {
+    text: "Nó lưu trữ vĩnh viễn tất cả các agent dựa trên mã của bạn, ngăn chặn mọi cập nhật hoặc tạo phiên bản",
+    explain: "Các kho lưu trữ Hub hỗ trợ cập nhật và kiểm soát phiên bản, do đó bạn có thể sửa đổi các agent dựa trên mã của mình bất kỳ lúc nào.",
+  }
+]}
+/>
+
+---
+
+Chúc mừng bạn đã hoàn thành bài kiểm tra này! 🎉 Nếu bạn bỏ lỡ bất kỳ câu hỏi nào, hãy xem xét xem lại phần *Tại sao nên sử dụng smolagents* để hiểu sâu hơn. Nếu bạn làm tốt, bạn đã sẵn sàng khám phá các chủ đề nâng cao hơn trong smolagents!

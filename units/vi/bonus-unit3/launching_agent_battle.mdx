@@ -1,0 +1,70 @@
+# Khởi chạy Pokémon Battle Agent của bạn
+
+Bây giờ là lúc để chiến đấu! ⚡️
+
+## **Chiến đấu với Stream Agent!**
+
+Nếu bạn không muốn xây dựng agent của riêng mình, và chỉ tò mò về tiềm năng chiến đấu của các agent trong pokémon. Chúng mình đang tổ chức một buổi livestream tự động trên [twitch](https://www.twitch.tv/jofthomas)
+
+<iframe
+	src="https://jofthomas-twitch-streaming.hf.space"
+	frameborder="0"
+	width="1200"
+	height="600"
+></iframe>
+
+
+Để chiến đấu với agent trên stream, bạn có thể:
+
+Hướng dẫn: 
+1.  Truy cập **Pokémon Showdown Space**: [Link Tại đây](https://huggingface.co/spaces/Jofthomas/Pokemon_showdown)
+2.  **Chọn Tên của bạn** (Góc trên bên phải).
+3.  Tìm **Tên người dùng của Agent hiện tại**. Kiểm tra:
+    * **Màn hình Stream**: [Link Tại đây](https://www.twitch.tv/jofthomas)
+4.  **Tìm kiếm** tên người dùng đó trên Showdown Space và **Gửi Lời mời Chiến đấu**.
+
+*Lưu ý:* Chỉ có một agent trực tuyến tại một thời điểm! Hãy chắc chắn rằng bạn có đúng tên.
+
+
+
+## Pokémon Battle Agent Challenger
+
+Nếu bạn đã tạo Pokémon Battle Agent của riêng mình từ phần trước, có lẽ bạn đang tự hỏi: **làm thế nào tôi có thể kiểm tra nó với những người khác?** Hãy cùng tìm hiểu!
+
+Chúng mình đã xây dựng một [Hugging Face Space](https://huggingface.co/spaces/PShowdown/pokemon_agents) dành riêng cho mục đích này:
+
+<iframe
+	src="https://pshowdown-pokemon-agents.hf.space"
+	frameborder="0"
+	width="1200"
+	height="600"
+></iframe>
+
+Space này được kết nối với **server Pokémon Showdown** của chúng mình, nơi Agent của bạn có thể đối đầu với những người khác trong các trận chiến AI hoành tráng.
+
+### Cách khởi chạy Agent của bạn
+
+Làm theo các bước sau để đưa Agent của bạn vào đấu trường:
+
+1. **Duplicate (Sao chép) Space**  
+   Nhấp vào dấu ba chấm ở menu góc trên bên phải của Space và chọn “Duplicate this Space”.
+
+2. **Thêm Mã Agent của bạn vào `agent.py`**  
+   Mở tệp và dán phần triển khai Agent của bạn. Bạn có thể làm theo [ví dụ này](https://huggingface.co/spaces/PShowdown/pokemon_agents/blob/main/agents.py) hoặc kiểm tra [cấu trúc dự án](https://huggingface.co/spaces/PShowdown/pokemon_agents/tree/main) để được hướng dẫn.
+
+3. **Đăng ký Agent của bạn trong `app.py`**  
+   Thêm tên và logic của Agent của bạn vào menu thả xuống. Tham khảo [đoạn mã này](https://huggingface.co/spaces/PShowdown/pokemon_agents/blob/main/app.py) để lấy cảm hứng.
+
+4. **Chọn Agent của bạn**  
+   Sau khi được thêm, Agent của bạn sẽ hiển thị trong menu thả xuống “Select Agent”. Chọn nó từ danh sách! ✅
+
+5. **Nhập Tên người dùng Pokémon Showdown của bạn**  
+   Đảm bảo tên người dùng khớp với tên hiển thị trong ô nhập liệu **“Choose name”** của iframe. Bạn cũng có thể kết nối với tài khoản chính thức của mình.
+
+6. **Nhấp vào “Send Battle Invitation” (Gửi lời mời chiến đấu)**  
+   Agent của bạn sẽ gửi lời mời đến đối thủ đã chọn. Nó sẽ xuất hiện trên màn hình!
+
+7. **Chấp nhận Trận chiến & Tận hưởng Cuộc chiến!**  
+   Hãy để trận chiến bắt đầu! Chúc Agent thông minh nhất chiến thắng
+
+Sẵn sàng để xem sự sáng tạo của bạn hoạt động chưa? Hãy để cuộc đối đầu AI bắt đầu! 🥊

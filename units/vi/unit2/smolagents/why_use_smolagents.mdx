@@ -1,0 +1,67 @@
+![smolagents banner](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/smolagents/license_to_call.png)
+# Tại sao nên sử dụng smolagents
+
+Trong mô-đun này, chúng ta sẽ khám phá những ưu và nhược điểm của việc sử dụng [smolagents](https://huggingface.co/docs/smolagents/en/index), giúp bạn đưa ra quyết định sáng suốt về việc liệu nó có phải là framework phù hợp với nhu cầu của bạn hay không.
+
+## `smolagents` là gì?
+
+`smolagents` là một framework đơn giản nhưng mạnh mẽ để xây dựng các AI agent. Nó cung cấp cho các LLM _khả năng (agency)_ để tương tác với thế giới thực, chẳng hạn như tìm kiếm hoặc tạo hình ảnh.
+
+Như chúng ta đã học trong chương 1, AI agents là các chương trình sử dụng LLM để tạo ra **'suy nghĩ' (thoughts)** dựa trên **'quan sát' (observations)** để thực hiện **'hành động' (actions)**. Hãy khám phá cách điều này được thực hiện trong smolagents.
+
+### Các ưu điểm chính của `smolagents`
+- **Đơn giản:** Độ phức tạp mã tối thiểu và ít trừu tượng, làm cho framework dễ hiểu, dễ áp dụng và mở rộng.
+- **Hỗ trợ LLM linh hoạt:** Hoạt động với bất kỳ LLM nào thông qua tích hợp với các công cụ Hugging Face và API bên ngoài.
+- **Tiếp cận ưu tiên mã (Code-First Approach):** Hỗ trợ hàng đầu cho Code Agents viết hành động của chúng trực tiếp bằng mã, loại bỏ nhu cầu phân tích cú pháp (parsing) và đơn giản hóa việc gọi công cụ.
+- **Tích hợp HF Hub:** Tích hợp liền mạch với Hugging Face Hub, cho phép sử dụng Gradio Spaces như các công cụ.
+
+### Khi nào nên sử dụng smolagents?
+
+Với những ưu điểm này, khi nào chúng ta nên sử dụng smolagents thay vì các framework khác? 
+
+smolagents là lý tưởng khi:
+- Bạn cần một **giải pháp nhẹ và tối giản.**
+- Bạn muốn **thử nghiệm nhanh chóng** mà không cần cấu hình phức tạp.
+- **Logic ứng dụng của bạn đơn giản.**
+
+### Hành động Mã (Code) vs. JSON
+
+Không giống như các framework khác nơi các agent viết hành động bằng JSON, `smolagents` **tập trung vào các lệnh gọi công cụ trong mã**, đơn giản hóa quá trình thực thi. Điều này là do không cần phân tích cú pháp JSON để xây dựng mã gọi các công cụ: đầu ra có thể được thực thi trực tiếp.
+
+Sơ đồ sau minh họa sự khác biệt này:
+
+![Code vs. JSON actions](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/code_vs_json_actions.png)
+
+Để xem lại sự khác biệt giữa Hành động Code và JSON, bạn có thể xem lại [Phần Hành động trong Chương 1](https://huggingface.co/learn/agents-course/unit1/actions#actions-enabling-the-agent-to-engage-with-its-environment).
+
+### Các loại Agent trong `smolagents`
+
+Các Agent trong `smolagents` hoạt động như các **multi-step agents** (agent đa bước). 
+
+Mỗi [`MultiStepAgent`](https://huggingface.co/docs/smolagents/main/en/reference/agents#smolagents.MultiStepAgent) thực hiện:
+- Một suy nghĩ
+- Một lệnh gọi công cụ và thực thi
+
+Ngoài việc sử dụng **[CodeAgent](https://huggingface.co/docs/smolagents/main/en/reference/agents#smolagents.CodeAgent)** làm loại agent chính, smolagents cũng hỗ trợ **[ToolCallingAgent](https://huggingface.co/docs/smolagents/main/en/reference/agents#smolagents.ToolCallingAgent)**, viết các lệnh gọi công cụ bằng JSON.
+
+Chúng ta sẽ khám phá từng loại agent chi tiết hơn trong các phần sau.
+
+> [!TIP]
+> Trong smolagents, các công cụ được định nghĩa bằng cách sử dụng trình trang trí (decorator) <code>@tool</code> bao quanh một hàm Python hoặc lớp <code>Tool</code>.
+
+### Tích hợp Model trong `smolagents`
+`smolagents` hỗ trợ tích hợp LLM linh hoạt, cho phép bạn sử dụng bất kỳ model nào có thể gọi được đáp ứng [các tiêu chí nhất định](https://huggingface.co/docs/smolagents/main/en/reference/models). Framework cung cấp một số lớp được định nghĩa trước để đơn giản hóa các kết nối model:
+
+- **[TransformersModel](https://huggingface.co/docs/smolagents/main/en/reference/models#smolagents.TransformersModel):** Triển khai một `transformers` pipeline cục bộ để tích hợp liền mạch.
+- **[InferenceClientModel](https://huggingface.co/docs/smolagents/main/en/reference/models#smolagents.InferenceClientModel):** Hỗ trợ các lệnh gọi [suy luận không máy chủ (serverless inference)](https://huggingface.co/docs/huggingface_hub/main/en/guides/inference) thông qua [cơ sở hạ tầng của Hugging Face](https://huggingface.co/docs/api-inference/index), hoặc thông qua số lượng ngày càng tăng các [nhà cung cấp suy luận bên thứ ba](https://huggingface.co/docs/huggingface_hub/main/en/guides/inference#supported-providers-and-tasks).
+- **[LiteLLMModel](https://huggingface.co/docs/smolagents/main/en/reference/models#smolagents.LiteLLMModel):** Tận dụng [LiteLLM](https://www.litellm.ai/) cho các tương tác model nhẹ.
+- **[OpenAIServerModel](https://huggingface.co/docs/smolagents/main/en/reference/models#smolagents.OpenAIServerModel):** Kết nối với bất kỳ dịch vụ nào cung cấp giao diện OpenAI API.
+- **[AzureOpenAIServerModel](https://huggingface.co/docs/smolagents/main/en/reference/models#smolagents.AzureOpenAIServerModel):** Hỗ trợ tích hợp với bất kỳ triển khai Azure OpenAI nào.
+
+Sự linh hoạt này đảm bảo rằng các nhà phát triển có thể chọn model và dịch vụ phù hợp nhất cho các trường hợp sử dụng cụ thể của họ và cho phép thử nghiệm dễ dàng.
+
+Bây giờ chúng ta đã hiểu tại sao và khi nào nên sử dụng smolagents, hãy cùng tìm hiểu sâu hơn về thư viện mạnh mẽ này!
+
+## Tài nguyên
+
+- [Blog smolagents](https://huggingface.co/blog/smolagents) - Giới thiệu về smolagents và các tương tác mã

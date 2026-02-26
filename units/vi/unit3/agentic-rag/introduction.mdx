@@ -1,0 +1,39 @@
+# Giới thiệu về Use Case (trường hợp sử dụng) cho Agentic RAG
+
+![Agentic RAG banner](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit3/agentic-rag/thumbnail.jpg)
+
+Trong chương này, chúng ta sẽ giúp Alfred, người bạn agent thân thiện của chúng ta đang tổ chức buổi dạ tiệc (gala), bằng cách sử dụng Agentic RAG để tạo ra một công cụ có thể được sử dụng để trả lời các câu hỏi về các khách mời tại buổi tiệc.
+
+> [!TIP]
+> Đây là một trường hợp sử dụng 'thực tế' cho Agentic RAG, mà bạn có thể sử dụng trong các dự án hoặc nơi làm việc của riêng mình. Nếu bạn muốn tận dụng tối đa dự án này, tại sao không thử nó trên trường hợp sử dụng của riêng bạn và chia sẻ trên Discord?
+
+Bạn có thể chọn bất kỳ framework nào được thảo luận trong khóa học cho trường hợp sử dụng này. Chúng mình cung cấp các mẫu code cho mỗi framework trong các tab riêng biệt.
+
+## Một buổi Gala đáng nhớ
+
+Bây giờ, đã đến lúc bắt tay vào thực hiện với một trường hợp sử dụng thực tế. Hãy cùng thiết lập bối cảnh!
+
+**Bạn đã quyết định tổ chức bữa tiệc xa hoa và lộng lẫy nhất thế kỷ.** Điều này có nghĩa là những bữa tiệc xa xỉ, những vũ công quyến rũ, những DJ nổi tiếng, những đồ uống tinh tế, màn trình diễn pháo hoa ngoạn mục, và nhiều hơn nữa.
+
+Alfred, người bạn agent hàng xóm thân thiện của bạn, đang chuẩn bị để trông coi tất cả các nhu cầu của bạn cho bữa tiệc này, và **Alfred sẽ tự mình quản lý mọi thứ**. Để làm được điều đó, anh ấy cần truy cập vào tất cả thông tin về bữa tiệc, bao gồm thực đơn, khách mời, lịch trình, dự báo thời tiết và nhiều hơn nữa!
+
+Không chỉ vậy, anh ấy còn cần đảm bảo rằng bữa tiệc sẽ thành công, vì vậy **anh ấy cần có khả năng trả lời bất kỳ câu hỏi nào về bữa tiệc trong suốt bữa tiệc**, đồng thời xử lý các tình huống bất ngờ có thể phát sinh.
+
+Anh ấy không thể làm điều này một mình, vì vậy chúng ta cần đảm bảo rằng Alfred có quyền truy cập vào tất cả thông tin và công cụ anh ấy cần.
+
+Đầu tiên, hãy đưa cho anh ấy một danh sách các yêu cầu cứng cho buổi gala.
+
+## Các yêu cầu của Gala
+
+Một người được giáo dục đúng đắn trong thời đại **Phục hưng (Renaissance)** cần phải có ba đặc điểm chính.
+Người đó cần phải hiểu biết sâu sắc về **kiến thức thể thao, văn hóa và khoa học**. Vì vậy, chúng ta cần đảm bảo rằng chúng ta có thể gây ấn tượng với khách mời bằng kiến thức của mình và cung cấp cho họ một buổi gala thực sự khó quên.
+Tuy nhiên, để tránh bất kỳ xung đột nào, có một số **chủ đề, như chính trị và tôn giáo, cần tránh tại buổi gala.** Nó cần phải là một bữa tiệc vui vẻ mà không có xung đột liên quan đến niềm tin và lý tưởng.
+
+Theo phép xã giao, **một chủ nhà tốt nên nhận thức được bối cảnh của khách mời**, bao gồm sở thích và nỗ lực của họ. Một chủ nhà tốt cũng tán gẫu và chia sẻ những câu chuyện về các khách mời với nhau.
+
+Cuối cùng, chúng ta cần đảm bảo rằng chúng ta có **một số kiến thức chung về thời tiết** để đảm bảo chúng ta có thể liên tục tìm thấy cập nhật thời gian thực để đảm bảo thời điểm hoàn hảo để bắn pháo hoa và kết thúc buổi gala một cách hoành tráng! 🎆
+
+Như bạn có thể thấy, Alfred cần rất nhiều thông tin để tổ chức buổi gala.
+May mắn thay, chúng ta có thể giúp đỡ và chuẩn bị cho Alfred bằng cách cung cấp cho anh ấy một số **huấn luyện RAG (tìm kiếm và tạo ra câu trả lời)!**
+
+Hãy bắt đầu bằng cách tạo ra các công cụ mà Alfred cần để có thể tổ chức buổi gala!

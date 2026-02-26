@@ -1,0 +1,500 @@
+# Tạo Agent Gala của Bạn
+
+Bây giờ chúng ta đã xây dựng tất cả các thành phần cần thiết cho Alfred, đã đến lúc kết hợp mọi thứ lại với nhau thành một agent hoàn chỉnh có thể giúp tổ chức buổi dạ tiệc xa hoa của chúng ta. 
+
+Trong phần này, chúng ta sẽ kết hợp công cụ truy xuất thông tin khách mời, tìm kiếm trên web, thông tin thời tiết và công cụ số liệu thống kê Hub thành một agent mạnh mẽ duy nhất.
+
+## Lắp ráp Alfred: Agent Hoàn chỉnh
+
+Thay vì triển khai lại tất cả các công cụ chúng ta đã tạo trong các phần trước, chúng ta sẽ nhập (import) chúng từ các mô-đun tương ứng mà chúng ta đã lưu trong các tệp `tools.py` và `retriever.py`.
+
+> [!TIP]
+> Nếu bạn chưa triển khai các công cụ, hãy quay lại các phần <a href="./tools">tools</a> và <a href="./invitees">retriever</a> để triển khai chúng, và thêm chúng vào các tệp <code>tools.py</code> và <code>retriever.py</code>.
+
+Hãy nhập các thư viện và công cụ cần thiết từ các phần trước:
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+# Nhập các thư viện cần thiết
+import random
+from smolagents import CodeAgent, InferenceClientModel
+
+# Nhập các công cụ tùy chỉnh của chúng ta từ các mô-đun của chúng
+from tools import DuckDuckGoSearchTool, WeatherInfoTool, HubStatsTool
+from retriever import load_guest_dataset
+```
+
+Bây giờ, hãy kết hợp tất cả các công cụ này vào một agent duy nhất:
+
+```python
+# Khởi tạo mô hình Hugging Face
+model = InferenceClientModel()
+
+# Khởi tạo công cụ tìm kiếm trên web
+search_tool = DuckDuckGoSearchTool()
+
+# Khởi tạo công cụ thời tiết
+weather_info_tool = WeatherInfoTool()
+
+# Khởi tạo công cụ số liệu thống kê Hub
+hub_stats_tool = HubStatsTool()
+
+# Tải tập dữ liệu khách mời và khởi tạo công cụ thông tin khách mời
+guest_info_tool = load_guest_dataset()
+
+# Tạo Alfred với tất cả các công cụ
+alfred = CodeAgent(
+    tools=[guest_info_tool, weather_info_tool, hub_stats_tool, search_tool], 
+    model=model,
+    add_base_tools=True,  # Thêm bất kỳ công cụ cơ bản bổ sung nào
+    planning_interval=3   # Kích hoạt lập kế hoạch mỗi 3 bước
+)
+```
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+# Nhập các thư viện cần thiết
+from llama_index.core.agent.workflow import AgentWorkflow
+from llama_index.llms.huggingface_api import HuggingFaceInferenceAPI
+
+from tools import search_tool, weather_info_tool, hub_stats_tool
+from retriever import guest_info_tool
+```
+
+Bây giờ, hãy kết hợp tất cả các công cụ này vào một agent duy nhất:
+
+```python
+# Khởi tạo mô hình Hugging Face
+llm = HuggingFaceInferenceAPI(model_name="Qwen/Qwen2.5-Coder-32B-Instruct")
+
+# Tạo Alfred với tất cả các công cụ
+alfred = AgentWorkflow.from_tools_or_functions(
+    [guest_info_tool, search_tool, weather_info_tool, hub_stats_tool],
+    llm=llm,
+)
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+from typing import TypedDict, Annotated
+from langgraph.graph.message import add_messages
+from langchain_core.messages import AnyMessage, HumanMessage, AIMessage
+from langgraph.prebuilt import ToolNode
+from langgraph.graph import START, StateGraph
+from langgraph.prebuilt import tools_condition
+from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
+
+from tools import DuckDuckGoSearchRun, weather_info_tool, hub_stats_tool
+from retriever import guest_info_tool
+```
+
+Bây giờ, hãy kết hợp tất cả các công cụ này vào một agent duy nhất:
+
+```python
+# Khởi tạo công cụ tìm kiếm trên web
+search_tool = DuckDuckGoSearchRun()
+
+# Tạo giao diện trò chuyện, bao gồm các công cụ
+llm = HuggingFaceEndpoint(
+    repo_id="Qwen/Qwen2.5-Coder-32B-Instruct",
+    huggingfacehub_api_token=HUGGINGFACEHUB_API_TOKEN,
+)
+
+chat = ChatHuggingFace(llm=llm, verbose=True)
+tools = [guest_info_tool, search_tool, weather_info_tool, hub_stats_tool]
+chat_with_tools = chat.bind_tools(tools)
+
+# Tạo AgentState và đồ thị Agent
+class AgentState(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
+
+def assistant(state: AgentState):
+    return {
+        "messages": [chat_with_tools.invoke(state["messages"])],
+    }
+
+## Đồ thị
+builder = StateGraph(AgentState)
+
+# Định nghĩa các nút: những nút này thực hiện công việc
+builder.add_node("assistant", assistant)
+builder.add_node("tools", ToolNode(tools))
+
+# Định nghĩa các cạnh: những cạnh này xác định cách luồng điều khiển di chuyển
+builder.add_edge(START, "assistant")
+builder.add_conditional_edges(
+    "assistant",
+    # Nếu tin nhắn mới nhất yêu cầu một công cụ, chuyển hướng đến tools
+    # Nếu không, cung cấp một phản hồi trực tiếp
+    tools_condition,
+)
+builder.add_edge("tools", "assistant")
+alfred = builder.compile()
+```
+</hfoption>
+</hfoptions>
+
+Agent của bạn bây giờ đã sẵn sàng để sử dụng!
+
+## Sử dụng Alfred: Ví dụ Đầu-cuối (End-to-End)
+
+Bây giờ Alfred đã được trang bị đầy đủ tất cả các công cụ cần thiết, hãy xem anh ấy có thể giúp gì cho các nhiệm vụ khác nhau trong buổi dạ tiệc.
+
+### Ví dụ 1: Tìm Thông tin Khách mời
+
+Hãy xem Alfred có thể giúp chúng ta như thế nào với thông tin khách mời của chúng ta.
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+query = "Hãy cho tôi biết về 'Lady Ada Lovelace'"
+response = alfred.run(query)
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Dựa trên thông tin tôi truy xuất được, Lady Ada Lovelace là một nhà toán học và một người bạn đáng kính. Bà nổi tiếng với công trình tiên phong trong toán học và máy tính, thường được tôn vinh là lập trình viên máy tính đầu tiên nhờ công trình về Máy phân tích (Analytical Engine) của Charles Babbage. Địa chỉ email của bà là ada.lovelace@example.com.
+```
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+query = "Hãy cho tôi biết về Lady Ada Lovelace. Nền tảng của bà ấy là gì?"
+response = await alfred.run(query)
+
+print("🎩 Phản hồi của Alfred:")
+print(response.response.blocks[0].text)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Lady Ada Lovelace là một nhà toán học và nhà văn người Anh, nổi tiếng nhất với công trình của bà về Máy phân tích của Charles Babbage. Bà là người đầu tiên nhận ra rằng cỗ máy này có những ứng dụng vượt ra ngoài tính toán thuần túy.
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+response = alfred.invoke({"messages": "Hãy cho tôi biết về 'Lady Ada Lovelace'"})
+
+print("🎩 Phản hồi của Alfred:")
+print(response['messages'][-1].content)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Ada Lovelace, còn được gọi là Augusta Ada King, Nữ bá tước Lovelace, là một nhà toán học và nhà văn người Anh. Sinh ngày 10 tháng 12 năm 1815 và mất ngày 27 tháng 11 năm 1852, bà nổi tiếng với công trình về Máy phân tích của Charles Babbage, một máy tính đa năng cơ học được đề xuất. Ada Lovelace được tôn vinh là một trong những lập trình viên máy tính đầu tiên vì bà đã tạo ra một chương trình cho Máy phân tích vào năm 1843. Bà nhận ra rằng cỗ máy này có thể được sử dụng cho nhiều mục đích hơn là chỉ tính toán đơn thuần, hình dung ra tiềm năng của nó theo cách mà ít người làm được vào thời điểm đó. Những đóng góp của bà cho lĩnh vực khoa học máy tính đã đặt nền móng cho những phát triển trong tương lai. Một ngày trong tháng 10, được chỉ định là Ngày Ada Lovelace, tôn vinh những đóng góp của phụ nữ cho khoa học và công nghệ, lấy cảm hứng từ công trình tiên phong của Lovelace.
+```
+
+</hfoption>
+</hfoptions>
+
+
+### Ví dụ 2: Kiểm tra Thời tiết để Bắn Pháo hoa
+
+Hãy xem Alfred có thể giúp chúng ta như thế nào với thời tiết.
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+query = "Thời tiết ở Paris tối nay như thế nào? Nó có phù hợp cho màn bắn pháo hoa của chúng ta không?"
+response = alfred.run(query)
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến (sẽ khác nhau do tính ngẫu nhiên):
+```
+🎩 Phản hồi của Alfred:
+Tôi đã kiểm tra thời tiết ở Paris cho ngài. Hiện tại, trời quang đãng với nhiệt độ 25°C. Những điều kiện này rất hoàn hảo cho màn bắn pháo hoa tối nay. Bầu trời quang đãng sẽ cung cấp tầm nhìn tuyệt vời cho màn trình diễn ngoạn mục, và nhiệt độ dễ chịu sẽ đảm bảo khách mời có thể tận hưởng sự kiện ngoài trời mà không cảm thấy khó chịu.
+```
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+query = "Thời tiết ở Paris tối nay như thế nào? Nó có phù hợp cho màn bắn pháo hoa của chúng ta không?"
+response = await alfred.run(query)
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Thời tiết ở Paris tối nay có mưa với nhiệt độ 15°C. Do có mưa, nó có thể không phù hợp cho màn bắn pháo hoa.
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+response = alfred.invoke({"messages": "Thời tiết ở Paris tối nay như thế nào? Nó có phù hợp cho màn bắn pháo hoa của chúng ta không?"})
+
+print("🎩 Phản hồi của Alfred:")
+print(response['messages'][-1].content)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Thời tiết ở Paris tối nay có mưa với nhiệt độ 15°C, điều này có thể không phù hợp cho màn bắn pháo hoa của ngài.
+```
+</hfoption>
+</hfoptions>
+
+### Ví dụ 3: Gây ấn tượng với các Nhà nghiên cứu AI
+
+Hãy xem Alfred có thể giúp chúng ta gây ấn tượng với các nhà nghiên cứu AI như thế nào.
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+query = "Một trong những vị khách của chúng ta đến từ Qwen. Bạn có thể cho tôi biết gì về mô hình phổ biến nhất của họ?"
+response = alfred.run(query)
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Mô hình Qwen phổ biến nhất là Qwen/Qwen2.5-VL-7B-Instruct với 3.313.345 lượt tải xuống.
+```
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+query = "Một trong những vị khách của chúng ta đến từ Google. Bạn có thể cho tôi biết gì về mô hình phổ biến nhất của họ?"
+response = await alfred.run(query)
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Mô hình phổ biến nhất của Google trên Hugging Face Hub là google/electra-base-discriminator, với 28.546.752 lượt tải xuống.
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+response = alfred.invoke({"messages": "Một trong những vị khách của chúng ta đến từ Qwen. Bạn có thể cho tôi biết gì về mô hình phổ biến nhất của họ?"})
+
+print("🎩 Phản hồi của Alfred:")
+print(response['messages'][-1].content)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Mô hình được tải xuống nhiều nhất bởi Qwen là Qwen/Qwen2.5-VL-7B-Instruct với 3.313.345 lượt tải xuống.
+```
+</hfoption>
+</hfoptions>
+
+### Ví dụ 4: Kết hợp Nhiều Công cụ
+
+Hãy xem Alfred có thể giúp chúng ta chuẩn bị cho cuộc trò chuyện với Tiến sĩ Nikola Tesla như thế nào.
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+query = "Tôi cần nói chuyện với Tiến sĩ Nikola Tesla về những tiến bộ gần đây trong năng lượng không dây. Bạn có thể giúp tôi chuẩn bị cho cuộc trò chuyện này không?"
+response = alfred.run(query)
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Tôi đã thu thập thông tin để giúp ngài chuẩn bị cho cuộc trò chuyện với Tiến sĩ Nikola Tesla.
+
+Thông tin Khách mời:
+Tên: Tiến sĩ Nikola Tesla
+Mối quan hệ: bạn cũ từ thời đại học
+Mô tả: Tiến sĩ Nikola Tesla là một người bạn cũ từ thời đại học của ngài. Ông ấy gần đây đã được cấp bằng sáng chế cho một hệ thống truyền năng lượng không dây mới và sẽ rất vui được thảo luận về nó với ngài. Chỉ cần nhớ rằng ông ấy rất đam mê chim bồ câu, vì vậy đó có thể là một chủ đề trò chuyện nhỏ thú vị.
+Email: nikola.tesla@gmail.com
+
+Những tiến bộ gần đây trong Năng lượng Không dây:
+Dựa trên tìm kiếm web của tôi, dưới đây là một số phát triển gần đây trong truyền tải năng lượng không dây:
+1. Các nhà nghiên cứu đã đạt được tiến bộ trong truyền tải năng lượng không dây tầm xa sử dụng sóng điện từ tập trung
+2. Một số công ty đang phát triển công nghệ ghép nối cảm ứng cộng hưởng cho các thiết bị điện tử tiêu dùng
+3. Có những ứng dụng mới trong sạc xe điện mà không cần kết nối vật lý
+
+Người bắt đầu Cuộc trò chuyện (Conversation Starters):
+1. "Tôi rất muốn nghe về bằng sáng chế mới của ông về truyền tải năng lượng không dây. Nó so với các khái niệm ban đầu của ông từ thời đại học của chúng ta như thế nào?"
+2. "Ông đã thấy những phát triển gần đây trong ghép nối cảm ứng cộng hưởng cho các thiết bị điện tử tiêu dùng chưa? Ông nghĩ gì về cách tiếp cận của họ?"
+3. "Những chú chim bồ câu của ông dạo này thế nào? Tôi nhớ niềm đam mê của ông với chúng."
+
+Điều này sẽ cung cấp cho ngài nhiều điều để thảo luận với Tiến sĩ Tesla đồng thời thể hiện sự hiểu biết của ngài về sở thích của ông ấy và những phát triển gần đây trong lĩnh vực của ông ấy.
+```
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+query = "Tôi cần nói chuyện với Tiến sĩ Nikola Tesla về những tiến bộ gần đây trong năng lượng không dây. Bạn có thể giúp tôi chuẩn bị cho cuộc trò chuyện này không?"
+response = await alfred.run(query)
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Dưới đây là một số tiến bộ gần đây trong năng lượng không dây mà ngài có thể thấy hữu ích cho cuộc trò chuyện của mình với Tiến sĩ Nikola Tesla:
+
+1. **Những tiến bộ và Thách thức trong Truyền tải Năng lượng Không dây**: Bài viết này thảo luận về sự phát triển của truyền tải năng lượng không dây (WPT) từ các phương pháp có dây thông thường sang các ứng dụng hiện đại, bao gồm cả các trạm năng lượng không gian mặt trời. Nó nhấn mạnh sự tập trung ban đầu vào công nghệ vi sóng và nhu cầu hiện tại về WPT do sự gia tăng của các thiết bị điện.
+
+2. **Những tiến bộ gần đây trong Công nghệ Truyền tải Năng lượng Không dây cho Thiết bị điện tử Giao diện Cơ thể**: Bài viết này khám phá truyền tải năng lượng không dây (WET) như một giải pháp cung cấp năng lượng cho các thiết bị điện tử giao diện cơ thể mà không cần pin hoặc dây dẫn. Nó thảo luận về những ưu điểm và ứng dụng tiềm năng của WET trong bối cảnh này.
+
+3. **Truyền tải Năng lượng Không dây và Thu hoạch Năng lượng: Tình trạng Hiện tại và Xu hướng Tương lai**: Bài viết này cung cấp một cái nhìn tổng quan về những tiến bộ gần đây trong các phương pháp cung cấp năng lượng không dây, bao gồm thu hoạch năng lượng và truyền tải năng lượng không dây. Nó trình bày một số ứng dụng đầy hứa hẹn và thảo luận về các xu hướng tương lai trong lĩnh vực này.
+
+4. **Truyền tải Năng lượng Không dây: Ứng dụng, Thách thức, Rào cản, và
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+response = alfred.invoke({"messages":"Tôi cần nói chuyện với 'Tiến sĩ Nikola Tesla' về những tiến bộ gần đây trong năng lượng không dây. Bạn có thể giúp tôi chuẩn bị cho cuộc trò chuyện này không?"})
+
+print("🎩 Phản hồi của Alfred:")
+print(response['messages'][-1].content)
+```
+
+Đầu ra dự kiến:
+
+```
+Dựa trên thông tin được cung cấp, dưới đây là những điểm chính để chuẩn bị cho cuộc trò chuyện với 'Tiến sĩ Nikola Tesla' về những tiến bộ gần đây trong năng lượng không dây:\n1. **Truyền tải Năng lượng Không dây (WPT):** Thảo luận về việc WPT cách mạng hóa việc truyền tải năng lượng như thế nào bằng cách loại bỏ nhu cầu về dây dẫn và tận dụng các cơ chế như ghép nối cảm ứng và cộng hưởng.\n2. **Những tiến bộ trong Sạc Không dây:** Làm nổi bật những cải tiến về hiệu suất, tốc độ sạc nhanh hơn, và sự gia tăng của các giải pháp sạc không dây được chứng nhận Qi/Qi2.\n3. **Những Đổi mới 5G-Advanced và Giao thức Không dây NearLink:** Đề cập đến những điều này như những phát triển nâng cao tốc độ, tính bảo mật và hiệu suất trong các mạng không dây, có thể hỗ trợ các công nghệ năng lượng không dây tiên tiến.\n4. **AI và ML tại Edge (Biên):** Nói về cách AI và học máy sẽ dựa vào các mạng không dây để mang lại trí thông minh cho edge, tăng cường tự động hóa và trí thông minh trong các ngôi nhà và tòa nhà thông minh.\n5. **Vật chất (Matter), Chuỗi (Thread), và Những tiến bộ về Bảo mật:** Thảo luận về những điều này như những đổi mới chính thúc đẩy kết nối, hiệu suất và bảo mật trong các thiết bị và hệ thống IoT.\n6. **Những đột phá trong Công nghệ Sạc Không dây:** Bao gồm bất kỳ đột phá hoặc nghiên cứu gần đây nào, chẳng hạn như nghiên cứu từ Đại học Quốc gia Incheon, để chứng minh những tiến bộ trong sạc không dây.
+```
+</hfoption>
+</hfoptions>
+
+## Các Tính năng Nâng cao: Bộ nhớ Cuộc trò chuyện (Conversation Memory)
+
+Để làm cho Alfred hữu ích hơn nữa trong buổi dạ tiệc, chúng ta có thể kích hoạt bộ nhớ cuộc trò chuyện để anh ấy ghi nhớ các tương tác trước đó:
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+# Tạo Alfred với bộ nhớ cuộc trò chuyện
+alfred_with_memory = CodeAgent(
+    tools=[guest_info_tool, weather_info_tool, hub_stats_tool, search_tool], 
+    model=model,
+    add_base_tools=True,
+    planning_interval=3
+)
+
+# Tương tác đầu tiên
+response1 = alfred_with_memory.run("Hãy cho tôi biết về Lady Ada Lovelace.")
+print("🎩 Phản hồi đầu tiên của Alfred:")
+print(response1)
+
+# Tương tác thứ hai (tham chiếu đến tương tác đầu tiên)
+response2 = alfred_with_memory.run("Cô ấy hiện đang làm việc cho những dự án nào?", reset=False)
+print("🎩 Phản hồi thứ hai của Alfred:")
+print(response2)
+```
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+from llama_index.core.workflow import Context
+
+alfred = AgentWorkflow.from_tools_or_functions(
+    [guest_info_tool, search_tool, weather_info_tool, hub_stats_tool],
+    llm=llm
+)
+
+# Ghi nhớ trạng thái
+ctx = Context(alfred)
+
+# Tương tác đầu tiên
+response1 = await alfred.run("Hãy cho tôi biết về Lady Ada Lovelace.", ctx=ctx)
+print("🎩 Phản hồi đầu tiên của Alfred:")
+print(response1)
+
+# Tương tác thứ hai (tham chiếu đến tương tác đầu tiên)
+response2 = await alfred.run("Cô ấy hiện đang làm việc cho những dự án nào?", ctx=ctx)
+print("🎩 Phản hồi thứ hai của Alfred:")
+print(response2)
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+# Tương tác đầu tiên
+response = alfred.invoke({"messages": [HumanMessage(content="Hãy cho tôi biết về 'Lady Ada Lovelace'. Nền tảng của bà ấy là gì và bà ấy có quan hệ thế nào với tôi?")]})
+
+
+print("🎩 Phản hồi của Alfred:")
+print(response['messages'][-1].content)
+print()
+
+# Tương tác thứ hai (tham chiếu đến tương tác đầu tiên)
+response = alfred.invoke({"messages": response["messages"] + [HumanMessage(content="Bà ấy hiện đang làm việc cho những dự án nào?")]})
+
+print("🎩 Phản hồi của Alfred:")
+print(response['messages'][-1].content)
+```
+
+</hfoption>
+</hfoptions>
+
+Lưu ý rằng không có cách tiếp cận agent nào trong ba cách tiếp cận này trực tiếp ghép nối bộ nhớ với agent. Có lý do cụ thể nào cho sự lựa chọn thiết kế này không 🧐?
+* smolagents: Bộ nhớ không được bảo tồn trên các lần chạy thực thi khác nhau, bạn phải tuyên bố rõ ràng bằng cách sử dụng `reset=False`.
+* LlamaIndex: Yêu cầu thêm một đối tượng context rõ ràng để quản lý bộ nhớ trong một lần chạy.
+* LangGraph: Cung cấp các tùy chọn để truy xuất các tin nhắn trước đó hoặc sử dụng thành phần [MemorySaver](https://langchain-ai.github.io/langgraph/tutorials/introduction/#part-3-adding-memory-to-the-chatbot) chuyên dụng.
+
+## Lời kết
+
+Chúc mừng! Bạn đã xây dựng thành công Alfred, một agent tinh vi được trang bị nhiều công cụ để giúp tổ chức buổi dạ tiệc xa hoa nhất thế kỷ. Alfred giờ đây có thể:
+
+1. Truy xuất thông tin chi tiết về khách mời
+2. Kiểm tra điều kiện thời tiết để lên kế hoạch cho các hoạt động ngoài trời
+3. Cung cấp thông tin chi tiết về các nhà phát triển AI có ảnh hưởng và mô hình của họ
+4. Tìm kiếm trên web cho những thông tin mới nhất
+5. Duy trì ngữ cảnh cuộc trò chuyện với bộ nhớ
+
+Với những khả năng này, Alfred đã sẵn sàng để đảm bảo buổi dạ tiệc của bạn là một thành công vang dội, gây ấn tượng với khách mời bằng sự quan tâm cá nhân hóa và thông tin cập nhật.

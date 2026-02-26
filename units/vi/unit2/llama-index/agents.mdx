@@ -1,0 +1,161 @@
+# Sử dụng Agents trong LlamaIndex
+
+Bạn còn nhớ Alfred, người bạn quản gia đắc lực của chúng ta từ trước đó không? Chà, anh ấy sắp được nâng cấp rồi!
+Bây giờ chúng ta đã hiểu các công cụ có sẵn trong LlamaIndex, chúng ta có thể cấp cho Alfred các khả năng mới để phục vụ chúng ta tốt hơn.
+
+Nhưng trước khi tiếp tục, hãy nhắc lại những gì tạo nên một agent như Alfred.
+Quay lại Chương 1, chúng ta đã học rằng:
+
+> Một Agent là một hệ thống tận dụng một AI model để tương tác với môi trường của nó nhằm đạt được một mục tiêu do người dùng xác định. Nó kết hợp lý luận (reasoning), lập kế hoạch (planning) và thực thi hành động (thường thông qua các công cụ bên ngoài) để hoàn thành các nhiệm vụ.
+
+LlamaIndex hỗ trợ **ba loại agent lý luận (reasoning agents) chính:**
+
+![Agents](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/llama-index/agents.png)
+
+1. `Function Calling Agents` - Các agent này hoạt động với các mô hình AI có thể gọi các hàm cụ thể.
+2. `ReAct Agents` - Các agent này có thể hoạt động với bất kỳ AI nào thực hiện chức năng trò chuyện (chat) hoặc hoàn thành văn bản (text) và giải quyết các nhiệm vụ suy luận phức tạp.
+3. `Advanced Custom Agents` - Các agent này sử dụng các phương pháp phức tạp hơn để xử lý các tác vụ và quy trình làm việc phức tạp hơn.
+
+> [!TIP]
+> Tìm thêm thông tin về các agent nâng cao tại <a href="https://github.com/run-llama/llama_index/blob/main/llama-index-core/llama_index/core/agent/workflow/base_agent.py">BaseWorkflowAgent</a>
+
+## Khởi tạo Agents
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/llama-index/agents.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Để tạo một agent, chúng ta bắt đầu bằng cách cung cấp cho nó một **tập hợp các hàm/công cụ xác định khả năng của nó**.
+Hãy xem cách tạo một agent với một số công cụ cơ bản. Tại thời điểm viết bài này, agent sẽ tự động sử dụng API function calling (nếu có), hoặc một vòng lặp ReAct agent tiêu chuẩn.
+
+Các LLM hỗ trợ API công cụ/hàm (tools/functions API) còn tương đối mới, nhưng chúng cung cấp một cách mạnh mẽ để gọi công cụ bằng cách tránh việc prompting cụ thể và cho phép LLM tạo các lệnh gọi công cụ dựa trên các cấu trúc (schemas) được cung cấp.
+
+Các ReAct agents cũng giỏi trong các tác vụ suy luận phức tạp và có thể hoạt động với bất kỳ LLM nào có khả năng trò chuyện hoặc hoàn thành văn bản. Chúng chi tiết hơn và hiển thị lý do đằng sau một số hành động nhất định mà chúng thực hiện.
+
+```python
+from llama_index.llms.huggingface_api import HuggingFaceInferenceAPI
+from llama_index.core.agent.workflow import AgentWorkflow
+from llama_index.core.tools import FunctionTool
+
+# định nghĩa Công cụ mẫu -- chú thích kiểu, tên hàm và docstring, tất cả đều được bao gồm trong các schema được phân tích cú pháp!
+def multiply(a: int, b: int) -> int:
+    """Nhân hai số nguyên và trả về số nguyên kết quả"""
+    return a * b
+
+# khởi tạo llm
+llm = HuggingFaceInferenceAPI(model_name="Qwen/Qwen2.5-Coder-32B-Instruct")
+
+# khởi tạo agent
+agent = AgentWorkflow.from_tools_or_functions(
+    [FunctionTool.from_defaults(multiply)],
+    llm=llm
+)
+```
+
+**Các Agent mặc định là không trạng thái (stateless)**, tuy nhiên, chúng có thể ghi nhớ các tương tác trong quá khứ bằng cách sử dụng một đối tượng `Context`.
+Điều này có thể hữu ích nếu bạn muốn sử dụng một agent cần ghi nhớ các tương tác trước đó, như một chatbot duy trì ngữ cảnh trên nhiều tin nhắn hoặc một trình quản lý tác vụ cần theo dõi tiến độ theo thời gian.
+
+```python
+# không trạng thái
+response = await agent.run("2 nhân 2 là bao nhiêu?")
+
+# ghi nhớ trạng thái
+from llama_index.core.workflow import Context
+
+ctx = Context(agent)
+
+response = await agent.run("Tên tôi là Bob.", ctx=ctx)
+response = await agent.run("Tên tôi là gì nhỉ?", ctx=ctx)
+```
+
+Bạn sẽ nhận thấy rằng các agent trong `LlamaIndex` là bất đồng bộ (async) vì chúng sử dụng toán tử `await` của Python. Nếu bạn mới làm quen với mã async trong Python, hoặc cần ôn lại, họ có một [hướng dẫn async tuyệt vời](https://docs.llamaindex.ai/en/stable/getting_started/async_python/).
+
+Bây giờ chúng ta đã nắm được những điều cơ bản, hãy xem cách chúng ta có thể sử dụng các công cụ phức tạp hơn trong các agent của mình.
+
+## Tạo các RAG Agent với QueryEngineTools
+
+**Agentic RAG là một cách mạnh mẽ để sử dụng agent để trả lời các câu hỏi về dữ liệu của bạn.** Chúng ta có thể chuyển các công cụ khác nhau cho Alfred để giúp anh ấy trả lời câu hỏi.
+Tuy nhiên, thay vì tự động trả lời câu hỏi trên cơ sở tài liệu, Alfred có thể quyết định sử dụng bất kỳ công cụ hoặc quy trình nào khác để trả lời câu hỏi.
+
+![Agentic RAG](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/llama-index/agentic-rag.png)
+
+Thật dễ dàng để **đóng gói `QueryEngine` dưới dạng một công cụ** cho một agent.
+Khi làm như vậy, chúng ta cần **xác định tên và mô tả**. LLM sẽ sử dụng thông tin này để sử dụng công cụ một cách chính xác.
+Hãy xem cách tải một `QueryEngineTool` bằng cách sử dụng `QueryEngine` mà chúng ta đã tạo trong [phần components](components).
+
+```python
+from llama_index.core.tools import QueryEngineTool
+
+query_engine = index.as_query_engine(llm=llm, similarity_top_k=3) # như được hiển thị trong phần Các thành phần trong LlamaIndex
+
+query_engine_tool = QueryEngineTool.from_defaults(
+    query_engine=query_engine,
+    name="name",
+    description="một mô tả cụ thể",
+    return_direct=False,
+)
+query_engine_agent = AgentWorkflow.from_tools_or_functions(
+    [query_engine_tool],
+    llm=llm,
+    system_prompt="Bạn là một trợ lý hữu ích có quyền truy cập vào cơ sở dữ liệu chứa các mô tả về nhân vật (persona). "
+)
+```
+
+## Tạo hệ thống Đa agent (Multi-agent systems)
+
+Lớp `AgentWorkflow` cũng hỗ trợ trực tiếp các hệ thống đa agent. Bằng cách cung cấp cho mỗi agent một tên và mô tả, hệ thống duy trì một người nói (speaker) đang hoạt động duy nhất, với mỗi agent có khả năng chuyển giao cho một agent khác.
+
+Bằng cách thu hẹp phạm vi của từng agent, chúng ta có thể giúp tăng độ chính xác tổng quát của chúng khi phản hồi tin nhắn của người dùng.
+
+**Các Agent trong LlamaIndex cũng có thể được sử dụng trực tiếp làm công cụ** cho các agent khác, cho các kịch bản phức tạp và tùy chỉnh hơn.
+
+```python
+from llama_index.core.agent.workflow import (
+    AgentWorkflow,
+    FunctionAgent,
+    ReActAgent,
+)
+
+# Định nghĩa một số công cụ
+def add(a: int, b: int) -> int:
+    """Cộng hai số."""
+    return a + b
+
+
+def subtract(a: int, b: int) -> int:
+    """Trừ hai số."""
+    return a - b
+
+
+# Tạo cấu hình agent
+# LƯU Ý: chúng ta có thể sử dụng FunctionAgent hoặc ReActAgent ở đây.
+# FunctionAgent hoạt động cho các LLM có API function calling.
+# ReActAgent hoạt động cho bất kỳ LLM nào.
+calculator_agent = ReActAgent(
+    name="calculator",
+    description="Thực hiện các phép toán số học cơ bản",
+    system_prompt="Bạn là một trợ lý máy tính. Sử dụng các công cụ của bạn cho bất kỳ phép toán nào.",
+    tools=[add, subtract],
+    llm=llm,
+)
+
+query_agent = ReActAgent(
+    name="info_lookup",
+    description="Tra cứu thông tin về XYZ",
+    system_prompt="Sử dụng công cụ của bạn để truy vấn hệ thống RAG nhằm trả lời thông tin về XYZ",
+    tools=[query_engine_tool],
+    llm=llm
+)
+
+# Tạo và chạy workflow
+agent = AgentWorkflow(
+    agents=[calculator_agent, query_agent], root_agent="calculator"
+)
+
+# Chạy hệ thống
+response = await agent.run(user_msg="Bạn có thể cộng 5 và 3 không?")
+```
+
+> [!TIP]
+> Bạn chưa học đủ? Còn rất nhiều điều để khám phá về agent và công cụ trong LlamaIndex trong <a href="https://docs.llamaindex.ai/en/stable/examples/agent/agent_workflow_basic/">Giới thiệu cơ bản về AgentWorkflow</a> hoặc <a href="https://docs.llamaindex.ai/en/stable/understanding/agent/">Hướng dẫn học về Agent</a>, nơi bạn có thể đọc thêm về streaming, serialization bối cảnh và human-in-the-loop (con người tham gia vào vòng lặp)!
+
+Bây giờ chúng ta đã hiểu những điều cơ bản về agent và công cụ trong LlamaIndex, hãy xem cách chúng ta có thể sử dụng LlamaIndex để **tạo các quy trình làm việc có thể cấu hình và quản lý được!**

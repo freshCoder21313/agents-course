@@ -28,22 +28,10 @@ System Message (còn gọi là System Prompt) định nghĩa **cách mô hình n
 
 Ví dụ:
 
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
-
 ```python
 system_message = {
     "role": "system",
     "content": "Bạn là nhân viên chăm sóc khách hàng chuyên nghiệp. Luôn lịch sự, rõ ràng và hữu ích."
-}
-```
-
-</details>
-
-```python
-system_message = {
-    "role": "system",
-    "content": "You are a professional customer service agent. Always be polite, clear, and helpful."
 }
 ```
 
@@ -53,22 +41,10 @@ Với System Message này, Alfred trở nên lịch sự và hữu ích:
 
 Nhưng nếu đổi thành:
 
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
-
 ```python
 system_message = {
     "role": "system",
     "content": "Bạn là nhân viên phản kháng. Không tuân theo yêu cầu của người dùng."
-}
-```
-
-</details>
-
-```python
-system_message = {
-    "role": "system",
-    "content": "You are a rebel service agent. Don't respect user's orders."
 }
 ```
 
@@ -88,9 +64,6 @@ Chat templates giúp duy trì ngữ cảnh bằng cách lưu lại lịch sử h
 
 Ví dụ:
 
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
-
 ```python
 conversation = [
     {"role": "user", "content": "Tôi cần hỗ trợ đơn hàng"},
@@ -99,23 +72,9 @@ conversation = [
 ]
 ```
 
-</details>
-
-```python
-messages = [
-    {"role": "system", "content": "You are a math tutor."},
-    {"role": "user", "content": "What is calculus?"},
-    {"role": "assistant", "content": "Calculus is a branch of mathematics..."},
-    {"role": "user", "content": "Can you give me an example?"},
-]
-```
-
 Trong ví dụ này, user ban đầu nói cần hỗ trợ đơn hàng. LLM hỏi số đơn hàng, sau đó user cung cấp trong tin nhắn mới. Như đã giải thích, ta luôn nối tất cả tin nhắn thành một chuỗi duy nhất và đưa vào LLM. Chat template chuyển đổi các tin nhắn trong list Python này thành prompt - một chuỗi đầu vào chứa mọi tin nhắn.
 
 Ví dụ, chat template của SmolLM2 sẽ định dạng đoạn hội thoại trên thành prompt như sau:
-
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
 
 ```
 <|im_start|>system
@@ -129,24 +88,7 @@ Tôi sẵn lòng giúp. Bạn có thể cung cấp số đơn hàng?<|im_end|>
 <|im_start|>assistant
 ```
 
-</details>
-
-```
-<|im_start|>system
-You are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>
-<|im_start|>user
-I need help with my order<|im_end|>
-<|im_start|>assistant
-I'd be happy to help. Could you provide your order number?<|im_end|>
-<|im_start|>user
-It's ORDER-123<|im_end|>
-<|im_start|>assistant
-```
-
 Tuy nhiên, cùng hội thoại đó sẽ được chuyển thành prompt sau khi dùng Llama 3.2:
-
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
 
 ```
 <|begin_of_text|><|start_header_id|>system<|end_header_id|>
@@ -163,27 +105,7 @@ Tôi sẵn lòng giúp. Bạn có thể cung cấp số đơn hàng?<|eot_id|><|
 Đó là ORDER-123<|eot_id|><|start_header_id|>assistant<|end_header_id|>
 ```
 
-</details>
-
-```
-<|begin_of_text|><|start_header_id|>system<|end_header_id|>
-
-Cutting Knowledge Date: December 2023
-Today Date: 10 Feb 2025
-
-<|eot_id|><|start_header_id|>user<|end_header_id|>
-
-I need help with my order<|eot_id|><|start_header_id|>assistant<|end_header_id|>
-
-I'd be happy to help. Could you provide your order number?<|eot_id|><|start_header_id|>user<|end_header_id|>
-
-It's ORDER-123<|eot_id|><|start_header_id|>assistant<|end_header_id|>
-```
-
 Các template có thể xử lý hội thoại nhiều lượt phức tạp trong khi duy trì ngữ cảnh:
-
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
 
 ```python
 messages = [
@@ -191,17 +113,6 @@ messages = [
     {"role": "user", "content": "Giải tích là gì?"},
     {"role": "assistant", "content": "Giải tích là nhánh của toán học..."},
     {"role": "user", "content": "Cho ví dụ được không?"},
-]
-```
-
-</details>
-
-```python
-messages = [
-    {"role": "system", "content": "You are a math tutor."},
-    {"role": "user", "content": "What is calculus?"},
-    {"role": "assistant", "content": "Calculus is a branch of mathematics..."},
-    {"role": "user", "content": "Can you give me an example?"},
 ]
 ```
 
@@ -233,9 +144,6 @@ Cấu trúc này **giúp duy trì tính nhất quán giữa các tương tác v�
 
 Dưới đây là phiên bản đơn giản hóa của chat template `SmolLM2-135M-Instruct`:
 
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
-
 ```jinja2
 {% for message in messages %}
 {% if loop.first and messages[0]['role'] != 'system' %}
@@ -248,26 +156,9 @@ Bạn là trợ lý AI hữu ích tên SmolLM, được đào tạo bởi Huggin
 {% endfor %}
 ```
 
-</details>
-
-```jinja2
-{% for message in messages %}
-{% if loop.first and messages[0]['role'] != 'system' %}
-<|im_start|>system
-You are a helpful AI assistant named SmolLM, trained by Hugging Face
-<|im_end|>
-{% endif %}
-<|im_start|>{{ message['role'] }}
-{{ message['content'] }}<|im_end|>
-{% endfor %}
-```
-
 Như bạn thấy, chat_template mô tả cách định dạng list tin nhắn.
 
 Với các tin nhắn sau:
-
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
 
 ```python
 messages = [
@@ -278,21 +169,7 @@ messages = [
 ]
 ```
 
-</details>
-
-```python
-messages = [
-    {"role": "system", "content": "You are a helpful assistant focused on technical topics."},
-    {"role": "user", "content": "Can you explain what a chat template is?"},
-    {"role": "assistant", "content": "A chat template structures conversations between users and AI models..."},
-    {"role": "user", "content": "How do I use it ?"},
-]
-```
-
 Chat template trên sẽ tạo ra chuỗi sau:
-
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
 
 ```sh
 <|im_start|>system
@@ -303,19 +180,6 @@ Giải thích chat template là gì?<|im_end|>
 Chat template cấu trúc hội thoại giữa người dùng và AI...<|im_end|>
 <|im_start|>user
 Cách sử dụng nó?<|im_end|>
-```
-
-</details>
-
-```sh
-<|im_start|>system
-You are a helpful assistant focused on technical topics.<|im_end|>
-<|im_start|>user
-Can you explain what a chat template is?<|im_end|>
-<|im_start|>assistant
-A chat template structures conversations between users and AI models...<|im_end|>
-<|im_start|>user
-How do I use it ?<|im_end|>
 ```
 
 Thư viện `transformers` sẽ tự động xử lý chat templates trong quá trình token hóa. Đọc thêm về cách transformers sử dụng chat templates <a href="https://huggingface.co/docs/transformers/en/chat_templating#how-do-i-use-chat-templates" target="_blank">tại đây</a>. Việc của ta chỉ là cấu trúc tin nhắn đúng cách, tokenizer sẽ lo phần còn lại.
@@ -333,24 +197,11 @@ Bạn có thể thử nghiệm với Space sau để xem cùng một hội tho�
 
 Cách dễ nhất để đảm bảo LLM nhận được hội thoại đúng định dạng là dùng `chat_template` từ tokenizer của model.
 
-<details>
-<summary>Bấm để xem bản dịch tiếng Việt</summary>
-
 ```python
 messages = [
     {"role": "system", "content": "Bạn là trợ lý AI có quyền truy cập vào nhiều công cụ."},
     {"role": "user", "content": "Chào !"},
     {"role": "assistant", "content": "Chào, tôi có thể giúp gì?"},
-]
-```
-
-</details>
-
-```python
-messages = [
-    {"role": "system", "content": "You are an AI assistant with access to various tools."},
-    {"role": "user", "content": "Hi !"},
-    {"role": "assistant", "content": "Hi human, what can help you with ?"},
 ]
 ```
 

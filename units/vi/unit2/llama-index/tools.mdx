@@ -1,0 +1,142 @@
+# Sử dụng Công cụ trong LlamaIndex
+
+**Việc định nghĩa một tập hợp Công cụ rõ ràng là rất quan trọng đối với hiệu suất.** Như chúng ta đã thảo luận trong [chương 1](../../unit1/tools), các giao diện công cụ rõ ràng sẽ dễ sử dụng hơn cho các LLM.
+Giống như giao diện phần mềm API cho các kỹ sư con người, họ có thể tận dụng tối đa công cụ nếu dễ hiểu cách nó hoạt động.
+
+Có **bốn loại công cụ chính trong LlamaIndex**:
+
+![Tools](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/llama-index/tools.png)
+
+1. `FunctionTool`: Chuyển đổi bất kỳ hàm Python nào thành một công cụ mà agent có thể sử dụng. Nó tự động tìm ra cách hàm hoạt động.
+2. `QueryEngineTool`: Một công cụ cho phép các agent sử dụng query engines. Vì các agent được xây dựng trên các query engines, chúng cũng có thể sử dụng các agent khác làm công cụ.
+3. `Toolspecs`: Các tập hợp công cụ do cộng đồng tạo ra, thường bao gồm các công cụ cho các dịch vụ cụ thể như Gmail.
+4. `Utility Tools`: Các công cụ tiện ích đặc biệt giúp xử lý lượng lớn dữ liệu từ các công cụ khác.
+
+Chúng ta sẽ đi sâu vào chi tiết từng loại công cụ này dưới đây.
+
+## Tạo một FunctionTool
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/llama-index/tools.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+FunctionTool cung cấp một cách đơn giản để bao bọc bất kỳ hàm Python nào và làm cho nó có sẵn cho một agent.
+Bạn có thể truyền một hàm đồng bộ (synchronous) hoặc bất đồng bộ (asynchronous) vào công cụ, cùng với các tham số `name` (tên) và `description` (mô tả) tùy chọn.
+Tên và mô tả đặc biệt quan trọng vì chúng giúp agent hiểu khi nào và làm thế nào để sử dụng công cụ một cách hiệu quả.
+Hãy xem cách tạo một FunctionTool bên dưới và sau đó gọi nó.
+
+```python
+from llama_index.core.tools import FunctionTool
+
+def get_weather(location: str) -> str:
+    """Hữu ích để lấy thời tiết cho một vị trí nhất định."""
+    print(f"Đang lấy thời tiết cho {location}")
+    return f"Thời tiết ở {location} là nắng"
+
+tool = FunctionTool.from_defaults(
+    get_weather,
+    name="my_weather_tool",
+    description="Hữu ích để lấy thời tiết cho một vị trí nhất định.",
+)
+tool.call("New York")
+```
+
+> [!TIP]
+> Khi sử dụng một agent hoặc LLM với function calling (gọi hàm), công cụ được chọn (và các đối số được viết cho công cụ đó) phụ thuộc nhiều vào tên công cụ và mô tả mục đích cũng như các đối số của công cụ. Tìm hiểu thêm về function calling trong <a href="https://docs.llamaindex.ai/en/stable/examples/workflow/function_calling_agent/">Hướng dẫn Function Calling</a>.
+
+## Tạo một QueryEngineTool
+
+`QueryEngine` mà chúng ta đã định nghĩa trong phần trước có thể dễ dàng chuyển đổi thành một công cụ bằng cách sử dụng lớp `QueryEngineTool`.
+Hãy xem cách tạo một `QueryEngineTool` từ một `QueryEngine` trong ví dụ dưới đây.
+
+```python
+from llama_index.core import VectorStoreIndex
+from llama_index.core.tools import QueryEngineTool
+from llama_index.llms.huggingface_api import HuggingFaceInferenceAPI
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from llama_index.vector_stores.chroma import ChromaVectorStore
+
+embed_model = HuggingFaceEmbedding("BAAI/bge-small-en-v1.5")
+
+db = chromadb.PersistentClient(path="./alfred_chroma_db")
+chroma_collection = db.get_or_create_collection("alfred")
+vector_store = ChromaVectorStore(chroma_collection=chroma_collection)
+
+index = VectorStoreIndex.from_vector_store(vector_store, embed_model=embed_model)
+
+llm = HuggingFaceInferenceAPI(model_name="Qwen/Qwen2.5-Coder-32B-Instruct")
+query_engine = index.as_query_engine(llm=llm)
+tool = QueryEngineTool.from_defaults(query_engine, name="some useful name", description="some useful description")
+```
+
+## Tạo Toolspecs
+
+Hãy nghĩ về `ToolSpecs` như những bộ sưu tập các công cụ làm việc hài hòa với nhau - giống như một bộ công cụ chuyên nghiệp được tổ chức tốt.
+Giống như bộ công cụ của thợ máy chứa các công cụ bổ sung làm việc cùng nhau để sửa chữa xe, một `ToolSpec` kết hợp các công cụ liên quan cho các mục đích cụ thể.
+Ví dụ, `ToolSpec` của một agent kế toán có thể tích hợp một cách tinh tế các khả năng bảng tính, chức năng email và các công cụ tính toán để xử lý các tác vụ tài chính với độ chính xác và hiệu quả cao.
+
+<details>
+<summary>Cài đặt Google Toolspec</summary>
+Như được giới thiệu trong <a href="./llama-hub">phần về LlamaHub</a>, chúng ta có thể cài đặt Google toolspec bằng lệnh sau:
+
+```python
+pip install llama-index-tools-google
+```
+</details>
+
+Và bây giờ chúng ta có thể tải toolspec và chuyển đổi nó thành một danh sách các công cụ.
+
+```python
+from llama_index.tools.google import GmailToolSpec
+
+tool_spec = GmailToolSpec()
+tool_spec_list = tool_spec.to_tool_list()
+```
+
+Để có cái nhìn chi tiết hơn về các công cụ, chúng ta có thể xem xét `metadata` của từng công cụ.
+
+```python
+[(tool.metadata.name, tool.metadata.description) for tool in tool_spec_list]
+```
+
+### Model Context Protocol (MCP) trong LlamaIndex
+
+LlamaIndex cũng cho phép sử dụng các công cụ MCP thông qua một [ToolSpec trên LlamaHub](https://llamahub.ai/l/tools/llama-index-tools-mcp?from=).
+Bạn chỉ cần chạy một MCP server và bắt đầu sử dụng nó thông qua việc triển khai sau.
+
+Nếu bạn muốn tìm hiểu sâu hơn về MCP, bạn có thể xem [Khóa học MCP miễn phí](https://huggingface.co/learn/mcp-course/) của chúng mình.
+
+<details>
+<summary>Cài đặt MCP Toolspec</summary>
+Như được giới thiệu trong <a href="./llama-hub">phần về LlamaHub</a>, chúng ta có thể cài đặt MCP toolspec bằng lệnh sau:
+
+```python
+pip install llama-index-tools-mcp
+```
+</details>
+
+```python
+from llama_index.tools.mcp import BasicMCPClient, McpToolSpec
+
+# Chúng ta xem xét có một mcp server đang chạy trên 127.0.0.1:8000, hoặc bạn có thể sử dụng mcp client để kết nối với mcp server của riêng bạn.
+mcp_client = BasicMCPClient("http://127.0.0.1:8000/sse")
+mcp_tool = McpToolSpec(client=mcp_client)
+
+# lấy agent
+agent = await get_agent(mcp_tool)
+
+# tạo agent context
+agent_context = Context(agent)
+```
+
+## Các Công cụ Tiện ích (Utility Tools)
+
+Thông thường, việc truy vấn trực tiếp một API **có thể trả về một lượng dữ liệu quá mức**, một số trong đó có thể không liên quan, làm tràn cửa sổ ngữ cảnh (context window) của LLM hoặc làm tăng số lượng token mà bạn đang sử dụng một cách không cần thiết.
+Hãy cùng xem qua hai công cụ tiện ích chính của chúng ta dưới đây.
+
+1. `OnDemandToolLoader`: Công cụ này biến bất kỳ trình tải dữ liệu LlamaIndex hiện có nào (lớp BaseReader) thành một công cụ mà agent có thể sử dụng. Công cụ này có thể được gọi với tất cả các tham số cần thiết để kích hoạt `load_data` từ trình tải dữ liệu, cùng với một chuỗi truy vấn ngôn ngữ tự nhiên. Trong quá trình thực thi, trước tiên chúng ta tải dữ liệu từ trình tải dữ liệu, lập chỉ mục nó (ví dụ: với một vector store), và sau đó truy vấn nó 'theo yêu cầu' (on-demand). Cả ba bước này đều diễn ra trong một lệnh gọi công cụ duy nhất.
+2. `LoadAndSearchToolSpec`: LoadAndSearchToolSpec nhận bất kỳ Tool hiện có nào làm đầu vào. Là một tool spec, nó triển khai `to_tool_list`, và khi hàm đó được gọi, hai công cụ được trả về: một công cụ tải (loading tool) và sau đó là một công cụ tìm kiếm (search tool). Quá trình thực thi Load Tool sẽ gọi Tool cơ bản, và sau đó lập chỉ mục đầu ra (theo mặc định với chỉ mục vector). Quá trình thực thi Search Tool sẽ nhận một chuỗi truy vấn làm đầu vào và gọi chỉ mục cơ bản.
+
+> [!TIP]
+> Bạn có thể tìm thấy toolspecs và các công cụ tiện ích trên <a href="https://llamahub.ai/">LlamaHub</a>
+
+Bây giờ chúng ta đã hiểu những điều cơ bản về agent và công cụ trong LlamaIndex, hãy xem cách chúng ta có thể **sử dụng LlamaIndex để tạo ra các quy trình làm việc (workflows) có thể cấu hình và quản lý được!**

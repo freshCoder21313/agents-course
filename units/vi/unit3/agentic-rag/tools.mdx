@@ -1,0 +1,432 @@
+# Xây dựng và Tích hợp các Công cụ cho Agent của bạn
+
+Trong phần này, chúng ta sẽ cấp cho Alfred quyền truy cập vào web, cho phép anh ấy tìm kiếm các tin tức và cập nhật toàn cầu mới nhất.
+Ngoài ra, anh ấy sẽ có quyền truy cập vào dữ liệu thời tiết và số liệu thống kê tải xuống mô hình từ Hugging Face hub, để anh ấy có thể thực hiện các cuộc trò chuyện phù hợp về các chủ đề mới.
+
+## Cấp cho Agent của bạn Quyền truy cập vào Web
+
+Hãy nhớ rằng chúng ta muốn Alfred thiết lập sự hiện diện của mình như một người chủ nhà thời phục hưng thực sự, với kiến thức sâu rộng về thế giới.
+
+Để làm như vậy, chúng ta cần đảm bảo rằng Alfred có quyền truy cập vào các tin tức và thông tin mới nhất về thế giới.
+
+Hãy bắt đầu bằng cách tạo một công cụ tìm kiếm trên web cho Alfred!
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+from smolagents import DuckDuckGoSearchTool
+
+# Khởi tạo công cụ tìm kiếm DuckDuckGo
+search_tool = DuckDuckGoSearchTool()
+
+# Ví dụ sử dụng
+results = search_tool("Tổng thống hiện tại của Pháp là ai?")
+print(results)
+```
+
+Đầu ra dự kiến:
+
+```
+Tổng thống hiện tại của Pháp là Emmanuel Macron.
+```
+
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+from llama_index.tools.duckduckgo import DuckDuckGoSearchToolSpec
+from llama_index.core.tools import FunctionTool
+
+# Khởi tạo công cụ tìm kiếm DuckDuckGo
+tool_spec = DuckDuckGoSearchToolSpec()
+
+search_tool = FunctionTool.from_defaults(tool_spec.duckduckgo_full_search)
+# Ví dụ sử dụng
+response = search_tool("Tổng thống hiện tại của Pháp là ai?")
+print(response.raw_output[-1]['body'])
+```
+
+Đầu ra dự kiến:
+
+```
+Tổng thống Cộng hòa Pháp là người đứng đầu nhà nước Pháp. Tổng thống hiện tại là Emmanuel Macron từ ngày 14 tháng 5 năm 2017 sau khi đánh bại Marine Le Pen ở vòng hai của cuộc bầu cử tổng thống vào ngày 7 tháng 5 năm 2017. Danh sách các tổng thống Pháp (Đệ ngũ Cộng hòa) N° Chân dung Tên ...
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+from langchain_community.tools import DuckDuckGoSearchRun
+
+search_tool = DuckDuckGoSearchRun()
+results = search_tool.invoke("Tổng thống hiện tại của Pháp là ai?")
+print(results)
+```
+
+Đầu ra dự kiến:
+
+```
+Emmanuel Macron (sinh ngày 21 tháng 12 năm 1977, Amiens, Pháp) là một chủ ngân hàng và chính trị gia người Pháp đã được bầu làm tổng thống Pháp vào năm 2017...
+```
+
+</hfoption>
+</hfoptions>
+
+## Tạo Công cụ Tùy chỉnh cho Thông tin Thời tiết để Lên lịch Bắn Pháo hoa
+
+Buổi dạ tiệc hoàn hảo sẽ có pháo hoa trên bầu trời quang đãng, chúng ta cần đảm bảo pháo hoa không bị hủy do thời tiết xấu.
+
+Hãy tạo một công cụ tùy chỉnh có thể được sử dụng để gọi một API thời tiết bên ngoài và nhận thông tin thời tiết cho một địa điểm nhất định.
+
+> [!TIP]
+> Để cho đơn giản, chúng ta đang sử dụng một API thời tiết giả (dummy) cho ví dụ này. Nếu bạn muốn sử dụng một API thời tiết thực tế, bạn có thể triển khai một công cụ thời tiết sử dụng OpenWeatherMap API, giống như trong <a href="../../unit1/tutorial">Chương 1</a>.
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+from smolagents import Tool
+import random
+
+class WeatherInfoTool(Tool):
+    name = "weather_info"
+    description = "Lấy thông tin thời tiết giả định cho một địa điểm cụ thể."
+    inputs = {
+        "location": {
+            "type": "string",
+            "description": "Địa điểm để lấy thông tin thời tiết."
+        }
+    }
+    output_type = "string"
+
+    def forward(self, location: str):
+        # Dữ liệu thời tiết giả định
+        weather_conditions = [
+            {"condition": "Mưa", "temp_c": 15},
+            {"condition": "Quang đãng", "temp_c": 25},
+            {"condition": "Có gió", "temp_c": 20}
+        ]
+        # Chọn ngẫu nhiên một điều kiện thời tiết
+        data = random.choice(weather_conditions)
+        return f"Thời tiết tại {location}: {data['condition']}, {data['temp_c']}°C"
+
+# Khởi tạo công cụ
+weather_info_tool = WeatherInfoTool()
+```
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+import random
+from llama_index.core.tools import FunctionTool
+
+def get_weather_info(location: str) -> str:
+    """Lấy thông tin thời tiết giả định cho một địa điểm cụ thể."""
+    # Dữ liệu thời tiết giả định
+    weather_conditions = [
+        {"condition": "Mưa", "temp_c": 15},
+        {"condition": "Quang đãng", "temp_c": 25},
+        {"condition": "Có gió", "temp_c": 20}
+    ]
+    # Chọn ngẫu nhiên một điều kiện thời tiết
+    data = random.choice(weather_conditions)
+    return f"Thời tiết tại {location}: {data['condition']}, {data['temp_c']}°C"
+
+# Khởi tạo công cụ
+weather_info_tool = FunctionTool.from_defaults(get_weather_info)
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+from langchain_core.tools import Tool
+import random
+
+def get_weather_info(location: str) -> str:
+    """Lấy thông tin thời tiết giả định cho một địa điểm cụ thể."""
+    # Dữ liệu thời tiết giả định
+    weather_conditions = [
+        {"condition": "Mưa", "temp_c": 15},
+        {"condition": "Quang đãng", "temp_c": 25},
+        {"condition": "Có gió", "temp_c": 20}
+    ]
+    # Chọn ngẫu nhiên một điều kiện thời tiết
+    data = random.choice(weather_conditions)
+    return f"Thời tiết tại {location}: {data['condition']}, {data['temp_c']}°C"
+
+# Khởi tạo công cụ
+weather_info_tool = Tool(
+    name="get_weather_info",
+    func=get_weather_info,
+    description="Lấy thông tin thời tiết giả định cho một địa điểm cụ thể."
+)
+```
+
+</hfoption>
+</hfoptions>
+
+## Tạo Công cụ Hub Stats cho các Nhà phát triển AI có ảnh hưởng
+
+Tham dự buổi dạ tiệc là những người nổi tiếng của các nhà phát triển AI. Alfred muốn gây ấn tượng với họ bằng cách thảo luận về các mô hình, tập dữ liệu và không gian (spaces) phổ biến nhất của họ. Chúng ta sẽ tạo một công cụ để lấy số liệu thống kê mô hình từ Hugging Face Hub dựa trên tên người dùng.
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+from smolagents import Tool
+from huggingface_hub import list_models
+
+class HubStatsTool(Tool):
+    name = "hub_stats"
+    description = "Lấy mô hình được tải xuống nhiều nhất từ một tác giả cụ thể trên Hugging Face Hub."
+    inputs = {
+        "author": {
+            "type": "string",
+            "description": "Tên người dùng của tác giả/tổ chức mô hình để tìm các mô hình."
+        }
+    }
+    output_type = "string"
+
+    def forward(self, author: str):
+        try:
+            # Liệt kê các mô hình từ tác giả được chỉ định, sắp xếp theo lượt tải xuống
+            models = list(list_models(author=author, sort="downloads", direction=-1, limit=1))
+            
+            if models:
+                model = models[0]
+                return f"Mô hình được tải xuống nhiều nhất bởi {author} là {model.id} với {model.downloads:,} lượt tải xuống."
+            else:
+                return f"Không tìm thấy mô hình nào cho tác giả {author}."
+        except Exception as e:
+            return f"Lỗi khi lấy các mô hình cho {author}: {str(e)}"
+
+# Khởi tạo công cụ
+hub_stats_tool = HubStatsTool()
+
+# Ví dụ sử dụng
+print(hub_stats_tool("facebook")) # Ví dụ: Lấy mô hình được tải xuống nhiều nhất bởi Facebook
+```
+
+Đầu ra dự kiến:
+
+```
+Mô hình được tải xuống nhiều nhất bởi facebook là facebook/esmfold_v1 với 12.544.550 lượt tải xuống.
+```
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+import random
+from llama_index.core.tools import FunctionTool
+from huggingface_hub import list_models
+
+def get_hub_stats(author: str) -> str:
+    """Lấy mô hình được tải xuống nhiều nhất từ một tác giả cụ thể trên Hugging Face Hub."""
+    try:
+        # Liệt kê các mô hình từ tác giả được chỉ định, sắp xếp theo lượt tải xuống
+        models = list(list_models(author=author, sort="downloads", direction=-1, limit=1))
+
+        if models:
+            model = models[0]
+            return f"Mô hình được tải xuống nhiều nhất bởi {author} là {model.id} với {model.downloads:,} lượt tải xuống."
+        else:
+            return f"Không tìm thấy mô hình nào cho tác giả {author}."
+    except Exception as e:
+        return f"Lỗi khi lấy các mô hình cho {author}: {str(e)}"
+
+# Khởi tạo công cụ
+hub_stats_tool = FunctionTool.from_defaults(get_hub_stats)
+
+# Ví dụ sử dụng
+print(hub_stats_tool("facebook")) # Ví dụ: Lấy mô hình được tải xuống nhiều nhất bởi Facebook
+```
+
+Đầu ra dự kiến:
+
+```
+Mô hình được tải xuống nhiều nhất bởi facebook là facebook/esmfold_v1 với 12.544.550 lượt tải xuống.
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+from langchain_core.tools import Tool
+from huggingface_hub import list_models
+
+def get_hub_stats(author: str) -> str:
+    """Lấy mô hình được tải xuống nhiều nhất từ một tác giả cụ thể trên Hugging Face Hub."""
+    try:
+        # Liệt kê các mô hình từ tác giả được chỉ định, sắp xếp theo lượt tải xuống
+        models = list(list_models(author=author, sort="downloads", direction=-1, limit=1))
+
+        if models:
+            model = models[0]
+            return f"Mô hình được tải xuống nhiều nhất bởi {author} là {model.id} với {model.downloads:,} lượt tải xuống."
+        else:
+            return f"Không tìm thấy mô hình nào cho tác giả {author}."
+    except Exception as e:
+        return f"Lỗi khi lấy các mô hình cho {author}: {str(e)}"
+
+# Khởi tạo công cụ
+hub_stats_tool = Tool(
+    name="get_hub_stats",
+    func=get_hub_stats,
+    description="Lấy mô hình được tải xuống nhiều nhất từ một tác giả cụ thể trên Hugging Face Hub."
+)
+
+# Ví dụ sử dụng
+print(hub_stats_tool.invoke("facebook")) # Ví dụ: Lấy mô hình được tải xuống nhiều nhất bởi Facebook
+```
+
+Đầu ra dự kiến:
+
+```
+Mô hình được tải xuống nhiều nhất bởi facebook là facebook/esmfold_v1 với 13.109.861 lượt tải xuống.
+```
+
+</hfoption>
+</hfoptions>
+
+Với Công cụ Hub Stats, Alfred hiện có thể gây ấn tượng với các nhà phát triển AI có ảnh hưởng bằng cách thảo luận về các mô hình phổ biến nhất của họ.
+
+## Tích hợp Công cụ với Alfred
+
+Bây giờ chúng ta đã có tất cả các công cụ, hãy tích hợp chúng vào agent của Alfred:
+
+<hfoptions id="agents-frameworks">
+<hfoption id="smolagents">
+
+```python
+from smolagents import CodeAgent, InferenceClientModel
+
+# Khởi tạo mô hình Hugging Face
+model = InferenceClientModel()
+
+# Tạo Alfred với tất cả các công cụ
+alfred = CodeAgent(
+    tools=[search_tool, weather_info_tool, hub_stats_tool], 
+    model=model
+)
+
+# Ví dụ truy vấn Alfred có thể nhận được trong buổi gala
+response = alfred.run("Facebook là gì và mô hình phổ biến nhất của họ là gì?")
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến: 
+
+```
+🎩 Phản hồi của Alfred:
+Facebook là một trang web mạng xã hội nơi người dùng có thể kết nối, chia sẻ thông tin và tương tác với những người khác. Mô hình được tải xuống nhiều nhất bởi Facebook trên Hugging Face Hub là ESMFold_v1.
+```
+
+</hfoption>
+<hfoption id="llama-index">
+
+```python
+from llama_index.core.agent.workflow import AgentWorkflow
+from llama_index.llms.huggingface_api import HuggingFaceInferenceAPI
+
+# Khởi tạo mô hình Hugging Face
+llm = HuggingFaceInferenceAPI(model_name="Qwen/Qwen2.5-Coder-32B-Instruct")
+# Tạo Alfred với tất cả các công cụ
+alfred = AgentWorkflow.from_tools_or_functions(
+    [search_tool, weather_info_tool, hub_stats_tool],
+    llm=llm
+)
+
+# Ví dụ truy vấn Alfred có thể nhận được trong buổi gala
+response = await alfred.run("Facebook là gì và mô hình phổ biến nhất của họ là gì?")
+
+print("🎩 Phản hồi của Alfred:")
+print(response)
+```
+
+Đầu ra dự kiến: 
+
+```
+🎩 Phản hồi của Alfred:
+Facebook là một dịch vụ mạng xã hội và công ty công nghệ có trụ sở tại Menlo Park, California. Nó được thành lập bởi Mark Zuckerberg và cho phép mọi người tạo hồ sơ, kết nối với bạn bè và gia đình, chia sẻ hình ảnh và video, và tham gia các nhóm dựa trên sở thích chung. Mô hình phổ biến nhất của Facebook trên Hugging Face Hub là `facebook/esmfold_v1` với 13.109.861 lượt tải xuống.
+```
+
+</hfoption>
+<hfoption id="langgraph">
+
+```python
+from typing import TypedDict, Annotated
+from langgraph.graph.message import add_messages
+from langchain_core.messages import AnyMessage, HumanMessage, AIMessage
+from langgraph.prebuilt import ToolNode
+from langgraph.graph import START, StateGraph
+from langgraph.prebuilt import tools_condition
+from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
+
+# Tạo giao diện trò chuyện, bao gồm các công cụ
+llm = HuggingFaceEndpoint(
+    repo_id="Qwen/Qwen2.5-Coder-32B-Instruct",
+    huggingfacehub_api_token=HUGGINGFACEHUB_API_TOKEN,
+)
+
+chat = ChatHuggingFace(llm=llm, verbose=True)
+tools = [search_tool, weather_info_tool, hub_stats_tool]
+chat_with_tools = chat.bind_tools(tools)
+
+# Tạo AgentState và đồ thị Agent
+class AgentState(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
+
+def assistant(state: AgentState):
+    return {
+        "messages": [chat_with_tools.invoke(state["messages"])],
+    }
+
+## Đồ thị
+builder = StateGraph(AgentState)
+
+# Định nghĩa các nút: những nút này thực hiện công việc
+builder.add_node("assistant", assistant)
+builder.add_node("tools", ToolNode(tools))
+
+# Định nghĩa các cạnh: những cạnh này xác định cách luồng điều khiển di chuyển
+builder.add_edge(START, "assistant")
+builder.add_conditional_edges(
+    "assistant",
+    # Nếu tin nhắn mới nhất yêu cầu một công cụ, chuyển hướng đến tools
+    # Nếu không, cung cấp một phản hồi trực tiếp
+    tools_condition,
+)
+builder.add_edge("tools", "assistant")
+alfred = builder.compile()
+
+messages = [HumanMessage(content="Facebook là ai và mô hình phổ biến nhất của họ là gì?")]
+response = alfred.invoke({"messages": messages})
+
+print("🎩 Phản hồi của Alfred:")
+print(response['messages'][-1].content)
+```
+
+Đầu ra dự kiến:
+
+```
+🎩 Phản hồi của Alfred:
+Facebook là một công ty truyền thông xã hội được biết đến với trang web mạng xã hội Facebook, cũng như các dịch vụ khác như Instagram và WhatsApp. Mô hình được tải xuống nhiều nhất bởi Facebook trên Hugging Face Hub là facebook/esmfold_v1 với 13.202.321 lượt tải xuống.
+```
+</hfoption>
+</hfoptions>
+
+## Lời kết
+
+Bằng cách tích hợp các công cụ này, Alfred hiện đã được trang bị để xử lý nhiều tác vụ, từ tìm kiếm trên web đến cập nhật thời tiết và số liệu thống kê mô hình. Điều này đảm bảo anh ấy luôn là người chủ nhà thông thạo và hấp dẫn nhất tại buổi dạ tiệc.
+
+> [!TIP]
+> Hãy thử triển khai một công cụ có thể được sử dụng để nhận tin tức mới nhất về một chủ đề cụ thể.
+>
+> Khi bạn làm xong, hãy triển khai các công cụ tùy chỉnh của bạn trong tệp <code>tools.py</code>.

@@ -1,0 +1,38 @@
+# Từ LLMs đến AI Agents
+
+Chúng ta đã học trong [chương đầu tiên](https://huggingface.co/learn/agents-course/unit1/introduction) của khóa học rằng AI Agents có khả năng lập kế hoạch và đưa ra quyết định.  
+Và trong khi LLMs đã cho phép các tương tác tự nhiên hơn với NPCs, Agentic AI tiến thêm một bước bằng cách cho phép các nhân vật đưa ra quyết định, lập kế hoạch hành động và thích ứng với môi trường thay đổi.
+
+Để minh họa sự khác biệt, hãy nghĩ về một NPC RPG cổ điển:
+
+- Với một LLM: NPC có thể trả lời các câu hỏi của bạn theo cách tự nhiên, đa dạng hơn. Nó tuyệt vời cho đối thoại, nhưng NPC vẫn tĩnh, nó sẽ không hành động trừ khi bạn làm điều gì đó trước.
+- Với Agentic AI: NPC có thể quyết định đi tìm sự giúp đỡ, đặt bẫy hoặc tránh bạn hoàn toàn, ngay cả khi bạn không tương tác trực tiếp với nó.
+
+Sự thay đổi nhỏ này thay đổi mọi thứ. Chúng ta đang chuyển từ những người phản hồi theo kịch bản sang những tác nhân tự chủ trong thế giới game.
+
+Sự thay đổi này có nghĩa là các NPC giờ đây có thể tương tác trực tiếp với môi trường của chúng thông qua các hành vi hướng mục tiêu, cuối cùng dẫn đến lối chơi năng động và khó đoán hơn.
+
+Agentic AI trao quyền cho các NPC với:
+
+- **Tự chủ (Autonomy)**: Đưa ra các quyết định độc lập dựa trên trạng thái trò chơi.
+- **Khả năng thích ứng (Adaptability)**: Điều chỉnh chiến lược để phản ứng với hành động của người chơi.
+- **Sự kiên trì (Persistence)**: Ghi nhớ các tương tác trong quá khứ để thông báo cho hành vi trong tương lai.
+
+Điều này biến đổi các NPC từ các thực thể phản ứng (phản ứng lại đầu vào của bạn) thành những người tham gia chủ động trong thế giới game, mở ra cánh cửa cho lối chơi sáng tạo.
+
+
+## Hạn chế lớn của Agents: **nó chậm** (hiện tại)
+
+Tuy nhiên, đừng quá lạc quan vội. Mặc dù có tiềm năng, Agentic AI hiện phải đối mặt với những thách thức trong các ứng dụng thời gian thực.
+
+Các quá trình suy luận và lập kế hoạch có thể gây ra độ trễ, khiến nó ít phù hợp hơn với các trò chơi nhịp độ nhanh như *Doom* hoặc *Super Mario Bros.*
+
+Lấy ví dụ về [_Claude Plays Pokémon_](https://www.twitch.tv/claudeplayspokemon). Nếu bạn xem xét số lượng token cần thiết để **suy nghĩ**, cộng với số lượng token cần thiết để **hành động**, rõ ràng là chúng ta sẽ cần các chiến lược giải mã hoàn toàn khác để làm cho việc chơi trong thời gian thực trở nên khả thi.
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit3/claude-plays-pokemon.png" alt="Claude plays Pokémon"/>
+
+Hầu hết các trò chơi cần chạy ở tốc độ khoảng 30 FPS, điều đó có nghĩa là một AI agent thời gian thực sẽ cần hành động 30 lần mỗi giây, điều này hiện không khả thi với các agentic LLMs ngày nay.
+
+Tuy nhiên, các trò chơi theo lượt như *Pokémon* là những ứng cử viên lý tưởng, vì chúng cho phép AI có đủ thời gian để cân nhắc và đưa ra các quyết định chiến lược.
+
+Đó là lý do tại sao trong phần tiếp theo, bạn sẽ xây dựng AI Agent của riêng mình để chiến đấu trong trận chiến theo lượt phong cách Pokémon, và thậm chí tự mình thách đấu nó. Hãy bắt đầu nào!

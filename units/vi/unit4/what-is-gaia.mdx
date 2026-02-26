@@ -1,0 +1,70 @@
+# GAIA là gì?
+
+[GAIA](https://huggingface.co/papers/2311.12983) là một **benchmark được thiết kế để đánh giá các trợ lý AI trên các tác vụ thực tế** đòi hỏi sự kết hợp của các khả năng cốt lõi—chẳng hạn như suy luận, hiểu đa phương thức, duyệt web và sử dụng thành thạo công cụ.
+
+Nó được giới thiệu trong bài báo _"[GAIA: A Benchmark for General AI Assistants](https://huggingface.co/papers/2311.12983)"_.
+
+Benchmark này bao gồm **466 câu hỏi được tuyển chọn cẩn thận** vốn **đơn giản về mặt khái niệm đối với con người**, nhưng lại **cực kỳ thách thức đối với các hệ thống AI hiện tại**.
+
+Để minh họa khoảng cách này:
+- **Con người**: tỷ lệ thành công ~92%
+- **GPT-4 với plugins**: ~15%
+- **Deep Research (OpenAI)**: 67.36% trên tập validation
+
+GAIA làm nổi bật những hạn chế hiện tại của các mô hình AI và cung cấp một benchmark nghiêm ngặt để đánh giá sự tiến bộ hướng tới các trợ lý AI đa năng thực sự.
+
+## 🌱 Các nguyên tắc cốt lõi của GAIA
+
+GAIA được thiết kế cẩn thận xoay quanh các trụ cột sau:
+
+- 🔍 **Độ khó thực tế**: Các tác vụ yêu cầu suy luận nhiều bước, hiểu đa phương thức và tương tác công cụ.
+- 🧾 **Khả năng diễn giải của con người**: Mặc dù khó đối với AI, các tác vụ vẫn đơn giản về mặt khái niệm và dễ làm theo đối với con người.
+- 🛡️ **Không thể gian lận (Non-gameability)**: Các câu trả lời đúng đòi hỏi thực thi đầy đủ tác vụ, làm cho việc tấn công vét cạn (brute-forcing) không hiệu quả.
+- 🧰 **Sự đơn giản trong đánh giá**: Các câu trả lời ngắn gọn, thực tế và không mơ hồ—lý tưởng cho việc benchmark.
+
+## Các cấp độ khó
+
+Các tác vụ GAIA được tổ chức thành **ba cấp độ với độ phức tạp tăng dần**, mỗi cấp độ kiểm tra các kỹ năng cụ thể:
+
+- **Level 1**: Yêu cầu ít hơn 5 bước và sử dụng công cụ tối thiểu.
+- **Level 2**: Liên quan đến suy luận phức tạp hơn và phối hợp giữa nhiều công cụ và 5-10 bước.
+- **Level 3**: Đòi hỏi lập kế hoạch dài hạn và tích hợp nâng cao các công cụ khác nhau.
+
+![GAIA levels](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit4/gaia_levels.png)
+
+## Ví dụ về một câu hỏi GAIA khó
+
+> Loại trái cây nào được hiển thị trong bức tranh năm 2008 "Embroidery from Uzbekistan" đã được phục vụ như một phần của thực đơn bữa sáng tháng 10 năm 1949 cho tàu biển sau này được sử dụng làm đạo cụ nổi cho bộ phim "The Last Voyage"? Hãy đưa ra các mục dưới dạng danh sách phân tách bằng dấu phẩy, sắp xếp chúng theo chiều kim đồng hồ dựa trên sự sắp xếp của chúng trong bức tranh bắt đầu từ vị trí 12 giờ. Sử dụng dạng số nhiều của mỗi loại trái cây.
+
+Như bạn có thể thấy, câu hỏi này thách thức các hệ thống AI theo nhiều cách:
+
+- Yêu cầu một **định dạng phản hồi có cấu trúc**
+- Liên quan đến **suy luận đa phương thức** (ví dụ: phân tích hình ảnh)
+- Đòi hỏi **truy xuất nhiều bước (multi-hop retrieval)** các sự kiện phụ thuộc lẫn nhau:
+  - Xác định các loại trái cây trong bức tranh
+  - Khám phá xem tàu biển nào đã được sử dụng trong *The Last Voyage*
+  - Tra cứu thực đơn bữa sáng từ tháng 10 năm 1949 cho con tàu đó
+- Cần **sắp xếp trình tự chính xác** và lập kế hoạch cấp cao để giải quyết theo đúng thứ tự
+
+Loại tác vụ này làm nổi bật những điểm mà các LLM độc lập thường thiếu sót, biến GAIA thành một benchmark lý tưởng cho các **hệ thống dựa trên agent** có thể suy luận, truy xuất và thực thi qua nhiều bước và phương thức.
+
+![GAIA capabilities plot](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit4/gaia_capabilities.png)
+
+## Đánh giá Trực tiếp (Live Evaluation)
+
+Để khuyến khích benchmark liên tục, **GAIA cung cấp một bảng xếp hạng công khai được lưu trữ trên Hugging Face**, nơi bạn có thể kiểm tra các mô hình của mình với **300 câu hỏi thử nghiệm**.
+
+👉 Kiểm tra bảng xếp hạng [tại đây](https://huggingface.co/spaces/gaia-benchmark/leaderboard)
+
+<iframe
+	src="https://gaia-benchmark-leaderboard.hf.space"
+	frameborder="0"
+	width="850"
+	height="450"
+></iframe>
+
+Muốn tìm hiểu sâu hơn về GAIA?
+
+- 📄 [Đọc bài báo đầy đủ](https://huggingface.co/papers/2311.12983)
+- 📄 [Bài đăng phát hành Deep Research của OpenAI](https://openai.com/index/introducing-deep-research/)
+- 📄 [Open-source DeepResearch – Giải phóng các search agent của chúng ta](https://huggingface.co/blog/open-deep-research)

@@ -1,0 +1,28 @@
+# Agentic Retrieval Augmented Generation (RAG)
+
+Trong chương này, chúng ta sẽ xem xét cách chúng ta có thể sử dụng Agentic RAG để giúp Alfred chuẩn bị cho buổi dạ tiệc tuyệt vời.
+
+> [!TIP]
+> Chúng mình biết chúng ta đã thảo luận về Retrieval Augmented Generation (RAG) và agentic RAG trong chương trước, vì vậy hãy thoải mái bỏ qua nếu bạn đã quen thuộc với các khái niệm này.
+
+LLM được đào tạo trên các khối lượng dữ liệu khổng lồ để học kiến thức chung.
+Tuy nhiên, mô hình kiến thức thế giới của LLM có thể không phải lúc nào cũng là thông tin phù hợp và cập nhật.
+**RAG giải quyết vấn đề này bằng cách tìm và truy xuất thông tin liên quan từ dữ liệu của bạn và chuyển tiếp thông tin đó đến LLM.**
+
+![RAG](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/llama-index/rag.png)
+
+Bây giờ, hãy nghĩ về cách Alfred hoạt động:
+
+1. Chúng ta đã yêu cầu Alfred giúp lên kế hoạch cho một buổi dạ tiệc
+2. Alfred cần tìm tin tức mới nhất và thông tin thời tiết
+3. Alfred cần cấu trúc và tìm kiếm thông tin khách mời
+
+Cũng giống như Alfred cần tìm kiếm thông qua thông tin hộ gia đình của bạn để trở nên hữu ích, bất kỳ agent nào cũng cần một cách để tìm và hiểu dữ liệu liên quan.
+**Agentic RAG là một cách mạnh mẽ để sử dụng các agent để trả lời các câu hỏi về dữ liệu của bạn.** Chúng ta có thể chuyển các công cụ khác nhau cho Alfred để giúp anh ấy trả lời các câu hỏi.
+Tuy nhiên, thay vì tự động trả lời câu hỏi trên các tài liệu, Alfred có thể quyết định sử dụng bất kỳ công cụ hoặc luồng nào khác để trả lời câu hỏi.
+
+![Agentic RAG](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/llama-index/agentic-rag.png)
+
+Hãy bắt đầu **xây dựng quy trình làm việc agentic RAG của chúng ta!**  
+
+Đầu tiên, chúng ta sẽ tạo một công cụ RAG để truy xuất thông tin chi tiết cập nhật về các khách mời. Tiếp theo, chúng ta sẽ phát triển các công cụ để tìm kiếm trên web, cập nhật thời tiết và thống kê tải xuống mô hình Hugging Face Hub. Cuối cùng, chúng ta sẽ tích hợp mọi thứ để đưa agentic RAG agent của chúng ta vào cuộc sống!

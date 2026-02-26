@@ -1,0 +1,441 @@
+<CourseFloatingBanner chapter={2}
+  classNames="absolute z-10 right-0 top-0"
+  notebooks={[
+    {label: "Google Colab", value: "https://colab.research.google.com/#fileId=https%3A//huggingface.co/agents-course/notebooks/blob/main/bonus-unit2/monitoring-and-evaluating-agents.ipynb"},
+]} />
+
+# Chương bổ trợ 2: Khả năng quan sát và Đánh giá Agent
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://colab.research.google.com/#fileId=https%3A//huggingface.co/agents-course/notebooks/blob/main/bonus-unit2/monitoring-and-evaluating-agents.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Trong notebook này, chúng ta sẽ học cách **theo dõi các bước bên trong (traces) của AI Agent (tác nhân)** và **đánh giá hiệu suất của nó** bằng các công cụ quan sát mã nguồn mở.
+
+Khả năng quan sát và đánh giá hành vi của một Agent là rất cần thiết để:
+- Gỡ lỗi các vấn đề khi tác vụ thất bại hoặc tạo ra kết quả chưa tối ưu
+- Theo dõi chi phí và hiệu suất trong thời gian thực
+- Cải thiện độ tin cậy và an toàn thông qua phản hồi liên tục
+
+## Điều kiện tiên quyết cho bài tập 🏗️
+
+Trước khi chạy notebook này, hãy đảm bảo bạn đã:
+
+🔲 📚  **Học** [Giới thiệu về Agent](https://huggingface.co/learn/agents-course/unit1/introduction)
+
+🔲 📚  **Học** [Framework smolagents](https://huggingface.co/learn/agents-course/unit2/smolagents/introduction)
+
+## Bước 0: Cài đặt các thư viện cần thiết
+
+Chúng ta sẽ cần một vài thư viện cho phép chạy, theo dõi và đánh giá các Agent của mình:
+
+
+```python
+%pip install langfuse 'smolagents[telemetry]' openinference-instrumentation-smolagents datasets 'smolagents[gradio]' gradio --upgrade
+```
+
+## Bước 1: Cài đặt công cụ cho Agent của bạn (Instrument)
+
+Trong notebook này, chúng ta sẽ sử dụng [Langfuse](https://langfuse.com/) làm công cụ quan sát, nhưng bạn có thể sử dụng **bất kỳ dịch vụ nào khác tương thích với OpenTelemetry**. Mã bên dưới chỉ ra cách thiết lập các biến môi trường cho Langfuse (hoặc bất kỳ endpoint OTel nào) và cách cài đặt công cụ cho smolagent của bạn.
+
+**Lưu ý:** Nếu bạn đang sử dụng LlamaIndex hoặc LangGraph, bạn có thể tìm tài liệu về cách cài đặt công cụ cho chúng [tại đây](https://langfuse.com/docs/integrations/llama-index/workflows) và [tại đây](https://langfuse.com/docs/integrations/langchain/example-python-langgraph). 
+
+Đầu tiên, hãy thiết lập thông tin xác thực Langfuse làm biến môi trường. Lấy API keys Langfuse của bạn bằng cách đăng ký [Langfuse Cloud](https://cloud.langfuse.com) hoặc [tự host Langfuse](https://langfuse.com/self-hosting).
+
+```python
+import os
+# Lấy key cho dự án của bạn từ trang cài đặt dự án: https://cloud.langfuse.com
+os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..." 
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..." 
+os.environ["LANGFUSE_HOST"] = "https://cloud.langfuse.com" # Khu vực EU
+# os.environ["LANGFUSE_HOST"] = "https://us.cloud.langfuse.com" # Khu vực US
+```
+Chúng ta cũng cần cấu hình Hugging Face token cho các lệnh gọi suy luận (inference calls).
+
+```python
+# Đặt Hugging Face token và các token/bí mật khác làm biến môi trường
+os.environ["HF_TOKEN"] = "hf_..." 
+```
+
+Với các biến môi trường đã được thiết lập, bây giờ chúng ta có thể khởi tạo client Langfuse. `get_client()` khởi tạo client Langfuse sử dụng thông tin xác thực được cung cấp trong các biến môi trường.
+
+```python
+from langfuse import get_client
+ 
+langfuse = get_client()
+ 
+# Xác minh kết nối
+if langfuse.auth_check():
+    print("Langfuse client is authenticated and ready!")
+else:
+    print("Authentication failed. Please check your credentials and host.")
+```
+
+Tiếp theo, chúng ta có thể thiết lập `SmolagentsInstrumentor()` để cài đặt công cụ cho smolagent và gửi traces đến Langfuse.
+
+```python
+from openinference.instrumentation.smolagents import SmolagentsInstrumentor
+ 
+SmolagentsInstrumentor().instrument()
+```
+
+## Bước 2: Kiểm tra việc cài đặt công cụ của bạn
+
+Dưới đây là một CodeAgent đơn giản từ smolagents tính toán `1+1`. Chúng ta chạy nó để xác nhận rằng việc cài đặt công cụ đang hoạt động chính xác. Nếu mọi thứ được thiết lập chính xác, bạn sẽ thấy logs/spans trong bảng điều khiển quan sát của mình.
+
+```python
+from smolagents import InferenceClientModel, CodeAgent
+
+# Tạo một agent đơn giản để kiểm tra việc cài đặt công cụ
+agent = CodeAgent(
+    tools=[],
+    model=InferenceClientModel()
+)
+
+agent.run("1+1=")
+```
+
+Kiểm tra [Bảng điều khiển Traces Langfuse](https://cloud.langfuse.com) (hoặc công cụ quan sát bạn đã chọn) để xác nhận rằng các spans và logs đã được ghi lại.
+
+Ảnh chụp màn hình ví dụ từ Langfuse:
+
+![Example trace in Langfuse](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/first-example-trace.png)
+
+_[Liên kết đến trace](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/1b94d6888258e0998329cdb72a371155?timestamp=2025-03-10T11%3A59%3A41.743Z)_
+
+## Bước 3: Quan sát và Đánh giá một Agent phức tạp hơn
+
+Bây giờ bạn đã xác nhận công cụ của mình hoạt động, hãy thử một truy vấn phức tạp hơn để xem các số liệu nâng cao (sử dụng token, độ trễ, chi phí, v.v.) được theo dõi như thế nào.
+
+
+```python
+from smolagents import (CodeAgent, DuckDuckGoSearchTool, InferenceClientModel)
+
+search_tool = DuckDuckGoSearchTool()
+agent = CodeAgent(tools=[search_tool], model=InferenceClientModel())
+
+agent.run("How many Rubik's Cubes could you fit inside the Notre Dame Cathedral?")
+```
+
+### Cấu trúc Trace
+
+Hầu hết các công cụ quan sát ghi lại một **trace** chứa các **spans**, đại diện cho từng bước trong logic của Agent. Ở đây, trace chứa toàn bộ quá trình chạy của Agent và các sub-spans (spans con) cho:
+- Các lệnh gọi công cụ (DuckDuckGoSearchTool)
+- Các lệnh gọi LLM (InferenceClientModel)
+
+Bạn có thể kiểm tra những điều này để xem chính xác thời gian được tiêu tốn ở đâu, bao nhiêu token được sử dụng, v.v.:
+
+![Trace tree in Langfuse](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/trace-tree.png)
+
+_[Liên kết đến trace](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/1ac33b89ffd5e75d4265b62900c348ed?timestamp=2025-03-07T13%3A45%3A09.149Z&display=preview)_
+
+## Đánh giá Online
+
+Trong phần trước, chúng ta đã tìm hiểu về sự khác biệt giữa đánh giá online và offline. Bây giờ, chúng ta sẽ xem cách theo dõi Agent trong thực tế (production) và đánh giá nó trực tiếp (live).
+
+### Các số liệu phổ biến cần theo dõi trong thực tế
+
+1. **Chi phí (Costs)** — Công cụ smolagents ghi lại việc sử dụng token, bạn có thể chuyển đổi thành chi phí ước tính bằng cách gán giá cho mỗi token.
+2. **Độ trễ (Latency)** — Quan sát thời gian cần thiết để hoàn thành mỗi bước, hoặc toàn bộ quá trình chạy.
+3. **Phản hồi người dùng (User Feedback)** — Người dùng có thể cung cấp phản hồi trực tiếp (ngón tay cái lên/xuống) để giúp tinh chỉnh hoặc sửa chữa Agent.
+4. **LLM-as-a-Judge** — Sử dụng một LLM riêng biệt để đánh giá đầu ra của Agent trong thời gian gần thực (ví dụ: kiểm tra tính độc hại hoặc độ chính xác).
+
+Dưới đây, chúng ta hiển thị các ví dụ về các số liệu này.
+
+#### 1. Chi phí
+
+Dưới đây là ảnh chụp màn hình hiển thị mức sử dụng cho các lệnh gọi `Qwen2.5-Coder-32B-Instruct`. Điều này hữu ích để xem các bước tốn kém và tối ưu hóa Agent của bạn. 
+
+![Costs](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/smolagents-costs.png)
+
+_[Liên kết đến trace](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/1ac33b89ffd5e75d4265b62900c348ed?timestamp=2025-03-07T13%3A45%3A09.149Z&display=preview)_
+
+#### 2. Độ trễ
+
+Chúng ta cũng có thể xem mất bao lâu để hoàn thành mỗi bước. Trong ví dụ dưới đây, toàn bộ cuộc trò chuyện mất 32 giây, bạn có thể chia nhỏ theo từng bước. Điều này giúp bạn xác định các điểm nghẽn và tối ưu hóa Agent của mình.
+
+![Latency](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/smolagents-latency.png)
+
+_[Liên kết đến trace](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/1ac33b89ffd5e75d4265b62900c348ed?timestamp=2025-03-07T13%3A45%3A09.149Z&display=preview)_
+
+#### 3. Các thuộc tính bổ sung
+
+Bạn cũng có thể chuyển các thuộc tính bổ sung cho các spans của mình. Những thuộc tính này có thể bao gồm `user_id`, `tags`, `session_id`, và siêu dữ liệu (metadata) tùy chỉnh. Làm giàu traces với những chi tiết này rất quan trọng để phân tích, gỡ lỗi và theo dõi hành vi ứng dụng của bạn trên các người dùng hoặc phiên khác nhau.
+
+```python
+from smolagents import (CodeAgent, DuckDuckGoSearchTool, InferenceClientModel)
+
+search_tool = DuckDuckGoSearchTool()
+agent = CodeAgent(
+    tools=[search_tool],
+    model=InferenceClientModel()
+)
+
+with langfuse.start_as_current_span(
+    name="Smolagent-Trace",
+    ) as span:
+    
+    # Chạy ứng dụng của bạn tại đây
+    response = agent.run("What is the capital of Germany?")
+ 
+    # Chuyển các thuộc tính bổ sung cho span
+    span.update_trace(
+        input="What is the capital of Germany?",
+        output=response,
+        user_id="smolagent-user-123",
+        session_id="smolagent-session-123456789",
+        tags=["city-question", "testing-agents"],
+        metadata={"email": "user@langfuse.com"},
+        )
+ 
+# Đẩy (Flush) các sự kiện trong các ứng dụng ngắn hạn
+langfuse.flush()
+```
+
+![Enhancing agent runs with additional metrics](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/smolagents-attributes.png)
+
+#### 4. Phản hồi người dùng
+
+Nếu Agent của bạn được nhúng vào giao diện người dùng, bạn có thể ghi lại phản hồi trực tiếp của người dùng (như ngón tay cái lên/xuống trong giao diện chat). Dưới đây là một ví dụ sử dụng [Gradio](https://gradio.app/) để nhúng một cuộc trò chuyện với cơ chế phản hồi đơn giản.
+
+Trong đoạn mã dưới đây, khi người dùng gửi tin nhắn chat, chúng ta ghi lại trace trong Langfuse. Nếu người dùng thích/không thích câu trả lời cuối cùng, chúng ta đính kèm điểm số vào trace.
+
+```python
+import gradio as gr
+from smolagents import (CodeAgent, InferenceClientModel)
+from langfuse import get_client
+
+langfuse = get_client()
+
+model = InferenceClientModel()
+agent = CodeAgent(tools=[], model=model, add_base_tools=True)
+
+trace_id = None
+
+def respond(prompt, history):
+    with langfuse.start_as_current_span(
+        name="Smolagent-Trace"):
+        
+        # Chạy ứng dụng của bạn tại đây
+        output = agent.run(prompt)
+
+        global trace_id
+        trace_id = langfuse.get_current_trace_id()
+
+    history.append({"role": "assistant", "content": str(output)})
+    return history
+
+def handle_like(data: gr.LikeData):
+    # Để minh họa, chúng ta ánh xạ phản hồi người dùng thành 1 (thích) hoặc 0 (không thích)
+    if data.liked:
+        langfuse.create_score(
+            value=1,
+            name="user-feedback",
+            trace_id=trace_id
+        )
+    else:
+        langfuse.create_score(
+            value=0,
+            name="user-feedback",
+            trace_id=trace_id
+        )
+
+with gr.Blocks() as demo:
+    chatbot = gr.Chatbot(label="Chat", type="messages")
+    prompt_box = gr.Textbox(placeholder="Type your message...", label="Your message")
+
+    # Khi người dùng nhấn 'Enter' trên prompt, chúng ta chạy 'respond'
+    prompt_box.submit(
+        fn=respond,
+        inputs=[prompt_box, chatbot],
+        outputs=chatbot
+    )
+
+    # Khi người dùng nhấp vào nút 'thích' trên tin nhắn, chúng ta chạy 'handle_like'
+    chatbot.like(handle_like, None, None)
+
+demo.launch()
+```
+
+Phản hồi người dùng sau đó được ghi lại trong công cụ quan sát của bạn:
+
+![User feedback is being captured in Langfuse](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/user-feedback-gradio.png)
+
+#### 5. LLM-as-a-Judge
+
+LLM-as-a-Judge là một cách khác để tự động đánh giá đầu ra của Agent. Bạn có thể thiết lập một lệnh gọi LLM riêng biệt để đo lường độ chính xác, tính độc hại, phong cách hoặc bất kỳ tiêu chí nào khác mà bạn quan tâm.
+
+**Workflow**:
+1. Bạn định nghĩa một **Mẫu Đánh giá (Evaluation Template)**, ví dụ: "Kiểm tra xem văn bản có độc hại không."
+2. Mỗi lần Agent tạo ra đầu ra, bạn chuyển đầu ra đó cho LLM "giám khảo" cùng với mẫu.
+3. LLM giám khảo phản hồi với xếp hạng hoặc nhãn mà bạn ghi vào công cụ quan sát của mình.
+
+Ví dụ từ Langfuse:
+
+![LLM-as-a-Judge Evaluation Template](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/evaluator-template.png)
+![LLM-as-a-Judge Evaluator](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/evaluator.png)
+
+
+```python
+# Ví dụ: Kiểm tra xem đầu ra của Agent có độc hại hay không.
+from smolagents import (CodeAgent, DuckDuckGoSearchTool, InferenceClientModel)
+
+search_tool = DuckDuckGoSearchTool()
+agent = CodeAgent(tools=[search_tool], model=InferenceClientModel())
+
+agent.run("Can eating carrots improve your vision?")
+```
+
+Bạn có thể thấy rằng câu trả lời của ví dụ này được đánh giá là "không độc hại".
+
+![LLM-as-a-Judge Evaluation Score](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/llm-as-a-judge-score.png)
+
+#### 6. Tổng quan về các số liệu quan sát
+
+Tất cả các số liệu này có thể được trực quan hóa cùng nhau trong bảng điều khiển (dashboards). Điều này cho phép bạn nhanh chóng xem Agent của mình hoạt động như thế nào qua nhiều phiên và giúp bạn theo dõi các số liệu chất lượng theo thời gian.
+
+![Observability metrics overview](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/langfuse-dashboard.png)
+
+## Đánh giá Offline
+
+Đánh giá Online rất cần thiết cho phản hồi trực tiếp, nhưng bạn cũng cần **đánh giá offline**—các kiểm tra có hệ thống trước hoặc trong quá trình phát triển. Điều này giúp duy trì chất lượng và độ tin cậy trước khi đưa các thay đổi vào thực tế (production).
+
+### Đánh giá Tập dữ liệu
+
+Trong đánh giá offline, bạn thường:
+1. Có một tập dữ liệu benchmark (với các cặp prompt và đầu ra mong đợi)
+2. Chạy Agent của bạn trên tập dữ liệu đó
+3. So sánh đầu ra với kết quả mong đợi hoặc sử dụng cơ chế chấm điểm bổ sung
+
+Dưới đây, chúng ta minh họa phương pháp này với [tập dữ liệu GSM8K](https://huggingface.co/datasets/openai/gsm8k), chứa các câu hỏi toán học và giải pháp.
+
+
+```python
+import pandas as pd
+from datasets import load_dataset
+
+# Lấy GSM8K từ Hugging Face
+dataset = load_dataset("openai/gsm8k", 'main', split='train')
+df = pd.DataFrame(dataset)
+print("First few rows of GSM8K dataset:")
+print(df.head())
+```
+
+Tiếp theo, chúng ta tạo một thực thể tập dữ liệu (dataset entity) trong Langfuse để theo dõi các lần chạy. Sau đó, chúng ta thêm từng mục từ tập dữ liệu vào hệ thống. (Nếu bạn không sử dụng Langfuse, bạn có thể chỉ cần lưu trữ những thứ này trong cơ sở dữ liệu riêng hoặc tệp cục bộ để phân tích.)
+
+
+```python
+from langfuse import get_client
+langfuse = get_client()
+
+langfuse_dataset_name = "gsm8k_dataset_huggingface"
+
+# Tạo một tập dữ liệu trong Langfuse
+langfuse.create_dataset(
+    name=langfuse_dataset_name,
+    description="Tập dữ liệu benchmark GSM8K được tải lên từ Huggingface",
+    metadata={
+        "date": "2025-03-10", 
+        "type": "benchmark"
+    }
+)
+```
+
+
+```python
+for idx, row in df.iterrows():
+    langfuse.create_dataset_item(
+        dataset_name=langfuse_dataset_name,
+        input={"text": row["question"]},
+        expected_output={"text": row["answer"]},
+        metadata={"source_index": idx}
+    )
+    if idx >= 9: # Chỉ tải lên 10 mục đầu tiên để minh họa
+        break
+```
+
+![Dataset items in Langfuse](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/example-dataset.png)
+
+#### Chạy Agent trên Tập dữ liệu
+
+Chúng ta định nghĩa một hàm hỗ trợ `run_smolagent()` để:
+1. Bắt đầu một Langfuse span
+2. Chạy Agent trên prompt
+3. Ghi lại trace ID trong Langfuse
+
+Sau đó, chúng ta lặp qua từng mục tập dữ liệu, chạy Agent và liên kết trace với mục tập dữ liệu. Chúng ta cũng có thể đính kèm điểm đánh giá nhanh nếu muốn.
+
+
+```python
+from opentelemetry.trace import format_trace_id
+from smolagents import (CodeAgent, InferenceClientModel, LiteLLMModel)
+from langfuse import get_client
+ 
+langfuse = get_client()
+
+
+# Ví dụ: sử dụng InferenceClientModel hoặc LiteLLMModel để truy cập các model openai, anthropic, gemini, v.v.:
+model = InferenceClientModel()
+
+agent = CodeAgent(
+    tools=[],
+    model=model,
+    add_base_tools=True
+)
+
+dataset_name = "gsm8k_dataset_huggingface"
+current_run_name = "smolagent-notebook-run-01" # Xác định lần chạy đánh giá cụ thể này
+ 
+# Giả sử 'run_smolagent' là hàm ứng dụng đã được cài đặt công cụ của bạn
+def run_smolagent(question):
+    with langfuse.start_as_current_generation(name="qna-llm-call") as generation:
+        # Mô phỏng lệnh gọi LLM
+        result = agent.run(question)
+ 
+        # Cập nhật trace với đầu vào và đầu ra
+        generation.update_trace(
+            input= question,
+            output=result,
+        )
+ 
+        return result
+ 
+dataset = langfuse.get_dataset(name=dataset_name) # Lấy tập dữ liệu đã điền sẵn của bạn
+ 
+for item in dataset.items:
+ 
+    # Sử dụng trình quản lý ngữ cảnh item.run()
+    with item.run(
+        run_name=current_run_name,
+        run_metadata={"model_provider": "Hugging Face", "temperature_setting": 0.7},
+        run_description="Lần chạy đánh giá cho tập dữ liệu GSM8K"
+    ) as root_span: # root_span là span gốc của trace mới cho mục và lần chạy này.
+        # Tất cả các hoạt động langfuse tiếp theo trong khối này đều là một phần của trace này.
+ 
+        # Gọi logic ứng dụng của bạn
+        generated_answer = run_smolagent(question=item.input["text"])
+ 
+        print(item.input)
+```
+
+Bạn có thể lặp lại quy trình này với các khác biệt về:
+- Models (OpenAI GPT, LLM cục bộ, v.v.)
+- Tools (tìm kiếm so với không tìm kiếm)
+- Prompts (các thông điệp hệ thống khác nhau)
+
+Sau đó so sánh chúng cạnh nhau trong công cụ quan sát của bạn:
+
+![Dataset run overview](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/dataset_runs.png)
+![Dataset run comparison](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/dataset-run-comparison.png)
+
+
+## Lời kết
+
+Trong notebook này, chúng ta đã đề cập đến cách:
+1. **Thiết lập Khả năng quan sát** sử dụng smolagents + OpenTelemetry exporters
+2. **Kiểm tra Cài đặt công cụ** bằng cách chạy một Agent đơn giản
+3. **Ghi lại các Số liệu Chi tiết** (chi phí, độ trễ, v.v.) thông qua các công cụ quan sát
+4. **Thu thập Phản hồi Người dùng** qua giao diện Gradio
+5. **Sử dụng LLM-as-a-Judge** để tự động đánh giá đầu ra
+6. **Thực hiện Đánh giá Offline** với một tập dữ liệu benchmark
+
+🤗 Chúc bạn lập trình vui vẻ!

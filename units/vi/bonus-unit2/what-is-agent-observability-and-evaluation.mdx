@@ -1,0 +1,91 @@
+# Khả năng quan sát và Đánh giá AI Agent
+
+## 🔎 Khả năng quan sát là gì?
+
+Khả năng quan sát (Observability) là việc hiểu những gì đang xảy ra bên trong AI Agent (tác nhân) của bạn bằng cách xem xét các tín hiệu bên ngoài như log, số liệu (metrics) và dấu vết (traces). Đối với AI Agent, điều này có nghĩa là theo dõi các hành động, việc sử dụng công cụ, các lệnh gọi model và các phản hồi để gỡ lỗi và cải thiện hiệu suất của Agent.
+
+![Observability dashboard](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/langfuse-dashboard.png)
+
+## 🔭 Tại sao Khả năng quan sát Agent lại quan trọng
+
+Nếu không có khả năng quan sát, AI Agent giống như những "hộp đen". Các công cụ quan sát làm cho Agent trở nên minh bạch, cho phép bạn:
+
+- Hiểu được sự đánh đổi giữa chi phí và độ chính xác
+- Đo lường độ trễ
+- Phát hiện ngôn ngữ độc hại & tiêm nhiễm prompt (prompt injection)
+- Theo dõi phản hồi của người dùng
+
+Nói cách khác, nó giúp cho Agent thử nghiệm của bạn sẵn sàng hoạt động trong thực tế (production)!
+
+## 🔨 Các công cụ Quan sát
+
+Các công cụ quan sát phổ biến cho AI Agent bao gồm các nền tảng như [Langfuse](https://langfuse.com) và [Arize](https://www.arize.com). Những công cụ này giúp thu thập các traces chi tiết và cung cấp bảng điều khiển để theo dõi các số liệu trong thời gian thực, giúp dễ dàng phát hiện sự cố và tối ưu hóa hiệu suất.
+
+Các công cụ quan sát rất đa dạng về tính năng và khả năng. Một số công cụ là mã nguồn mở, được hưởng lợi từ các cộng đồng lớn định hình lộ trình phát triển của chúng và tích hợp mở rộng. Ngoài ra, một số công cụ nhất định chuyên về các khía cạnh cụ thể của LLMOps—chẳng hạn như khả năng quan sát, đánh giá hoặc quản lý prompt—trong khi những công cụ khác được thiết kế để bao phủ toàn bộ quy trình làm việc LLMOps. Chúng mình khuyến khích bạn khám phá tài liệu của các tùy chọn khác nhau để chọn một giải pháp phù hợp với mình.
+
+Nhiều framework Agent như [smolagents](https://huggingface.co/docs/smolagents/v1.12.0/en/index) sử dụng tiêu chuẩn [OpenTelemetry](https://opentelemetry.io/docs/) để xuất siêu dữ liệu (metadata) sang các công cụ quan sát. Ngoài ra, các công cụ quan sát cũng xây dựng các cài đặt tùy chỉnh để cho phép linh hoạt hơn trong thế giới LLM chuyển động nhanh. Bạn nên kiểm tra tài liệu của công cụ mình đang sử dụng để xem những gì được hỗ trợ.
+
+## 🔬 Traces và Spans
+
+Các công cụ quan sát thường biểu diễn các lần chạy của Agent dưới dạng traces và spans.
+
+- **Traces** (Dấu vết) biểu diễn một nhiệm vụ hoàn chỉnh của Agent từ đầu đến cuối (giống như xử lý một truy vấn của người dùng).
+- **Spans** (Nhịp/Bước) là các bước riêng lẻ bên trong trace (giống như gọi một model ngôn ngữ hoặc truy xuất dữ liệu).
+
+![Example of a smolagent trace in Langfuse](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/trace-tree.png)
+
+## 📊 Các số liệu chính cần theo dõi
+
+Dưới đây là một số số liệu phổ biến nhất mà các công cụ quan sát theo dõi:
+
+**Độ trễ (Latency):** Agent phản hồi nhanh như thế nào? Thời gian chờ đợi lâu sẽ ảnh hưởng tiêu cực đến trải nghiệm người dùng. Bạn nên đo lường độ trễ cho các tác vụ và các bước riêng lẻ bằng cách theo dõi (tracing) các lần chạy của Agent. Ví dụ: một Agent mất 20 giây cho tất cả các lần gọi model có thể được tăng tốc bằng cách sử dụng một model nhanh hơn hoặc bằng cách chạy các lần gọi model song song.
+
+**Chi phí (Costs):** Chi phí cho mỗi lần chạy Agent là bao nhiêu? Các AI Agent dựa vào các lệnh gọi LLM được tính phí theo từng token hoặc các API bên ngoài. Việc sử dụng công cụ thường xuyên hoặc nhiều prompt có thể làm tăng chi phí nhanh chóng. Ví dụ: nếu một Agent gọi LLM năm lần chỉ để cải thiện chất lượng một chút, bạn phải đánh giá xem chi phí đó có hợp lý không hoặc liệu bạn có thể giảm số lần gọi hoặc sử dụng một model rẻ hơn hay không. Việc theo dõi thời gian thực cũng có thể giúp xác định các đợt tăng đột biến không mong muốn (ví dụ: lỗi gây ra các vòng lặp API quá mức).
+
+**Lỗi yêu cầu (Request Errors):** Agent đã thất bại bao nhiêu yêu cầu? Điều này có thể bao gồm lỗi API hoặc các lệnh gọi công cụ thất bại. Để làm cho Agent của bạn mạnh mẽ hơn trước những lỗi này trong thực tế, bạn có thể thiết lập các phương án dự phòng (fallbacks) hoặc thử lại (retries). Ví dụ: nếu nhà cung cấp LLM A bị sập, bạn sẽ chuyển sang nhà cung cấp LLM B làm dự phòng.
+
+**Phản hồi của người dùng (User Feedback):** Việc triển khai các đánh giá trực tiếp từ người dùng cung cấp những thông tin chi tiết có giá trị. Điều này có thể bao gồm các xếp hạng rõ ràng (👍thích/👎không thích, ⭐1-5 sao) hoặc các nhận xét bằng văn bản. Các phản hồi tiêu cực liên tục sẽ cảnh báo bạn vì đây là dấu hiệu cho thấy Agent không hoạt động như mong đợi.
+
+**Phản hồi ngầm của người dùng (Implicit User Feedback):** Hành vi của người dùng cung cấp phản hồi gián tiếp ngay cả khi không có xếp hạng rõ ràng. Điều này có thể bao gồm việc định dạng lại câu hỏi ngay lập tức, các truy vấn lặp đi lặp lại hoặc nhấp vào nút thử lại. Ví dụ: nếu bạn thấy người dùng liên tục hỏi cùng một câu hỏi, đây là dấu hiệu cho thấy Agent không hoạt động như mong đợi.
+
+**Độ chính xác (Accuracy):** Tần suất Agent tạo ra các kết quả đầu ra chính xác hoặc mong muốn là bao nhiêu? Các định nghĩa về độ chính xác rất đa dạng (ví dụ: tính đúng đắn của việc giải quyết vấn đề, độ chính xác của việc truy xuất thông tin, sự hài lòng của người dùng). Bước đầu tiên là xác định xem thành công đối với Agent của bạn trông như thế nào. Bạn có thể theo dõi độ chính xác thông qua các kiểm tra tự động, điểm số đánh giá hoặc nhãn hoàn thành nhiệm vụ. Ví dụ: đánh dấu các traces là "thành công" hoặc "thất bại".
+
+**Các số liệu đánh giá tự động (Automated Evaluation Metrics):** Bạn cũng có thể thiết lập các bài đánh giá (evals) tự động. Ví dụ: bạn có thể sử dụng một LLM để chấm điểm đầu ra của Agent, ví dụ: xem nó có hữu ích, chính xác hay không. Ngoài ra còn có một số thư viện mã nguồn mở giúp bạn chấm điểm các khía cạnh khác nhau của Agent. Ví dụ: [RAGAS](https://docs.ragas.io/) cho các Agent RAG (tìm kiếm và tạo ra câu trả lời) hoặc [LLM Guard](https://llm-guard.com/) để phát hiện ngôn ngữ độc hại hoặc tiêm nhiễm prompt. 
+
+Trong thực tế, sự kết hợp của các số liệu này mang lại độ bao phủ tốt nhất về "sức khỏe" của một AI Agent. Trong [notebook ví dụ](https://colab.research.google.com/#fileId=https://huggingface.co/agents-course/notebooks/blob/main/bonus-unit2/monitoring-and-evaluating-agents.ipynb) của chương này, chúng mình sẽ cho bạn thấy các số liệu này trông như thế nào trong các ví dụ thực tế nhưng trước tiên, chúng ta sẽ tìm hiểu quy trình đánh giá điển hình trông như thế nào.
+
+## 👍 Đánh giá AI Agent
+
+Khả năng quan sát cung cấp cho ta các số liệu, nhưng đánh giá (evaluation) là quá trình phân tích dữ liệu đó (và thực hiện các bài kiểm tra) để xác định xem một AI Agent đang hoạt động tốt như thế nào và làm thế nào để có thể cải thiện nó. Nói cách khác, khi bạn có những traces và số liệu đó, làm thế nào để bạn sử dụng chúng để phán xét Agent và đưa ra quyết định?
+
+Đánh giá thường xuyên rất quan trọng vì AI Agent thường không có tính xác định (non-deterministic) và có thể thay đổi (thông qua các bản cập nhật hoặc hành vi model bị chệch hướng) – nếu không có đánh giá, bạn sẽ không biết liệu "Agent thông minh" của mình có thực sự làm tốt công việc của nó hay liệu nó đã bị thụt lùi.
+
+Có hai loại đánh giá cho AI Agent: **đánh giá online** và **đánh giá offline**. Cả hai đều có giá trị và chúng bổ sung cho nhau. Chúng ta thường bắt đầu với đánh giá offline, vì đây là bước tối thiểu cần thiết trước khi triển khai bất kỳ Agent nào.
+
+### 🥷 Đánh giá Offline
+
+![Dataset items in Langfuse](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/bonus-unit2/example-dataset.png)
+
+Điều này liên quan đến việc đánh giá Agent trong một môi trường được kiểm soát, thường sử dụng các bộ dữ liệu thử nghiệm, không phải các truy vấn của người dùng trực tiếp. Bạn sử dụng các bộ dữ liệu đã được tuyển chọn (curated datasets) nơi bạn biết đầu ra dự kiến hoặc hành vi chính xác là gì, sau đó chạy Agent của bạn trên đó.
+
+Ví dụ: nếu bạn xây dựng một Agent giải toán đố, bạn có thể có một [bộ dữ liệu thử nghiệm](https://huggingface.co/datasets/gsm8k) gồm 100 bài toán có sẵn câu trả lời. Việc đánh giá offline thường được thực hiện trong quá trình phát triển (và có thể là một phần của quy trình CI/CD) để kiểm tra các cải tiến hoặc đề phòng các lỗi thụt lùi (regressions). Lợi ích là nó **có thể lặp lại và bạn có thể nhận được các số liệu độ chính xác rõ ràng vì bạn có dữ liệu gốc (ground truth)**. Bạn cũng có thể mô phỏng các truy vấn của người dùng và đo lường các phản hồi của Agent so với các câu trả lời lý tưởng hoặc sử dụng các số liệu tự động như mô tả ở trên.
+
+Thách thức chính với đánh giá offline là đảm bảo bộ dữ liệu thử nghiệm của bạn toàn diện và luôn phù hợp – Agent có thể hoạt động tốt trên một tập thử nghiệm cố định nhưng lại gặp phải các truy vấn rất khác trong thực tế. Do đó, bạn nên luôn cập nhật các tập thử nghiệm với các trường hợp ngoại lệ (edge cases) mới và các ví dụ phản ánh các tình huống trong thế giới thực. Việc kết hợp các trường hợp kiểm tra khói ("smoke test") nhỏ và các tập đánh giá lớn hơn rất hữu ích: tập nhỏ để kiểm tra nhanh và tập lớn hơn để đo lường hiệu suất rộng hơn.
+
+### 🔄 Đánh giá Online
+
+Điều này đề cập đến việc đánh giá Agent trong môi trường thực tế, trực tiếp, tức là trong quá trình sử dụng thực tế. Đánh giá online bao gồm việc theo dõi hiệu suất của Agent trên các tương tác thực của người dùng và phân tích kết quả liên tục.
+
+Ví dụ: bạn có thể theo dõi tỷ lệ thành công, điểm hài lòng của người dùng hoặc các số liệu khác trên lưu lượng truy cập trực tiếp. Ưu điểm của đánh giá online là nó **nắm bắt được những điều bạn có thể không lường trước được trong môi trường phòng thí nghiệm** – bạn có thể quan sát sự chệch hướng của model theo thời gian (nếu hiệu quả của Agent suy giảm khi các dạng đầu vào thay đổi) và nắm bắt các truy vấn hoặc tình huống bất ngờ không có trong dữ liệu thử nghiệm của bạn. Nó cung cấp một bức tranh chân thực về cách Agent hành xử trong môi trường hoang dã.
+
+Đánh giá online thường bao gồm việc thu thập phản hồi ngầm và rõ ràng của người dùng, như đã thảo luận, và có thể chạy các bài shadow tests hoặc A/B tests (nơi một phiên bản mới của Agent chạy song song để so sánh với phiên bản cũ). Thách thức là có thể khó để có được các nhãn (labels) hoặc điểm số đáng tin cậy cho các tương tác trực tiếp – bạn có thể phải dựa vào phản hồi của người dùng hoặc các số liệu về sau (chẳng hạn như người dùng có nhấp vào kết quả hay không).
+
+### 🤝 Kết hợp cả hai
+
+Trong thực tế, việc đánh giá AI Agent thành công kết hợp cả phương pháp **online** và **offline**. Bạn có thể chạy các benchmark offline thường xuyên để chấm điểm định lượng cho Agent của mình trên các nhiệm vụ đã xác định và liên tục theo dõi quá trình sử dụng trực tiếp để nắm bắt những gì các benchmark bỏ sót. Ví dụ: các bài kiểm tra offline có thể nắm bắt xem tỷ lệ thành công của Agent tạo mã trên một nhóm vấn đề đã biết có đang được cải thiện hay không, trong khi việc giám sát online có thể cảnh báo bạn rằng người dùng đã bắt đầu hỏi một thể loại câu hỏi mới mà Agent đang gặp khó khăn. Việc kết hợp cả hai mang lại một bức tranh toàn diện và mạnh mẽ hơn.
+
+Thực tế, nhiều nhóm áp dụng một vòng lặp: _đánh giá offline → triển khai phiên bản Agent mới → theo dõi các số liệu online và thu thập các ví dụ thất bại mới → thêm những ví dụ đó vào tập thử nghiệm offline → lặp lại_. Bằng cách này, việc đánh giá diễn ra liên tục và luôn được cải thiện.
+
+## 🧑‍💻 Hãy xem điều này hoạt động như thế nào trong thực tế
+
+Trong phần tiếp theo, chúng ta sẽ xem các ví dụ về cách ta có thể sử dụng các công cụ quan sát để theo dõi và đánh giá Agent của mình.

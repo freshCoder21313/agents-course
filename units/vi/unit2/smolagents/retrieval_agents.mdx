@@ -1,0 +1,167 @@
+<CourseFloatingBanner 
+  classNames="absolute z-10 right-0 top-0"
+  notebooks={[
+    {label: "Google Colab", value: "https://colab.research.google.com/#fileId=https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/retrieval_agents.ipynb"},
+]}
+askForHelpUrl="http://hf.co/join/discord" />
+
+# Xây dựng Hệ thống Agentic RAG
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/retrieval_agents.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Các hệ thống Retrieval Augmented Generation (RAG) kết hợp khả năng của các mô hình truy xuất dữ liệu và tạo sinh để cung cấp các phản hồi nhận biết ngữ cảnh. Ví dụ: truy vấn của người dùng được chuyển đến công cụ tìm kiếm và các kết quả truy xuất được đưa cho mô hình cùng với truy vấn. Sau đó, mô hình tạo ra phản hồi dựa trên truy vấn và thông tin được truy xuất.
+
+Agentic RAG (Retrieval-Augmented Generation) mở rộng các hệ thống RAG truyền thống bằng cách **kết hợp các agent tự chủ với truy xuất kiến thức động**. 
+
+Trong khi các hệ thống RAG truyền thống sử dụng một LLM để trả lời các truy vấn dựa trên dữ liệu được truy xuất, agentic RAG **cho phép kiểm soát thông minh cả quá trình truy xuất và tạo sinh**, cải thiện hiệu quả và độ chính xác.
+
+Các hệ thống RAG truyền thống đối mặt với những hạn chế chính, chẳng hạn như **dựa vào một bước truy xuất duy nhất** và tập trung vào sự tương đồng ngữ nghĩa trực tiếp với truy vấn của người dùng, điều này có thể bỏ qua thông tin liên quan. 
+
+Agentic RAG giải quyết các vấn đề này bằng cách cho phép agent tự chủ xây dựng các truy vấn tìm kiếm, phê bình các kết quả được truy xuất và thực hiện nhiều bước truy xuất để có đầu ra phù hợp và toàn diện hơn.
+
+## Truy xuất Cơ bản với DuckDuckGo
+
+Hãy xây dựng một agent đơn giản có thể tìm kiếm trên web bằng DuckDuckGo. Agent này sẽ truy xuất thông tin và tổng hợp phản hồi để trả lời các truy vấn. Với Agentic RAG, agent của Alfred có thể:
+
+* Tìm kiếm các xu hướng tiệc siêu anh hùng mới nhất
+* Tinh chỉnh kết quả để bao gồm các yếu tố sang trọng
+* Tổng hợp thông tin thành một kế hoạch hoàn chỉnh
+
+Dưới đây là cách agent của Alfred có thể đạt được điều này:
+
+```python
+from smolagents import CodeAgent, DuckDuckGoSearchTool, InferenceClientModel
+
+# Initialize the search tool
+search_tool = DuckDuckGoSearchTool()
+
+# Initialize the model
+model = InferenceClientModel()
+
+agent = CodeAgent(
+    model=model,
+    tools=[search_tool],
+)
+
+# Example usage
+response = agent.run(
+    "Search for luxury superhero-themed party ideas, including decorations, entertainment, and catering."
+)
+print(response)
+```
+
+Agent tuân theo quy trình này:
+
+1. **Phân tích Yêu cầu:** Agent của Alfred xác định các yếu tố chính của truy vấn—lên kế hoạch tiệc theo chủ đề siêu anh hùng sang trọng, tập trung vào trang trí, giải trí và ăn uống.
+2. **Thực hiện Truy xuất:**  Agent tận dụng DuckDuckGo để tìm kiếm thông tin phù hợp và cập nhật nhất, đảm bảo nó phù hợp với sở thích tinh tế của Alfred cho một sự kiện sang trọng.
+3. **Tổng hợp Thông tin:** Sau khi thu thập kết quả, agent xử lý chúng thành một kế hoạch gắn kết, có thể hành động cho Alfred, bao gồm tất cả các khía cạnh của bữa tiệc.
+4. **Lưu trữ để Tham khảo trong Tương lai:** Agent lưu trữ thông tin được truy xuất để dễ dàng truy cập khi lên kế hoạch cho các sự kiện trong tương lai, tối ưu hóa hiệu quả trong các tác vụ tiếp theo.
+
+## Công cụ Cơ sở Tri thức Tùy chỉnh (Custom Knowledge Base Tool)
+
+Đối với các tác vụ chuyên biệt, một cơ sở tri thức tùy chỉnh có thể vô giá. Hãy tạo một công cụ truy vấn cơ sở dữ liệu vector của tài liệu kỹ thuật hoặc kiến thức chuyên môn. Sử dụng tìm kiếm ngữ nghĩa, agent có thể tìm thấy thông tin phù hợp nhất cho nhu cầu của Alfred.
+
+Cơ sở dữ liệu vector lưu trữ các biểu diễn số (embeddings) của văn bản hoặc dữ liệu khác, được tạo bởi các mô hình học máy. Nó cho phép tìm kiếm ngữ nghĩa bằng cách xác định các ý nghĩa tương tự trong không gian nhiều chiều.
+
+Cách tiếp cận này kết hợp kiến thức được xác định trước với tìm kiếm ngữ nghĩa để cung cấp các giải pháp nhận biết ngữ cảnh cho việc lên kế hoạch sự kiện. Với quyền truy cập kiến thức chuyên môn, Alfred có thể hoàn thiện từng chi tiết của bữa tiệc.
+
+Trong ví dụ này, chúng ta sẽ tạo một công cụ truy xuất các ý tưởng lên kế hoạch tiệc từ một cơ sở tri thức tùy chỉnh. Chúng ta sẽ sử dụng bộ truy xuất BM25 để tìm kiếm cơ sở tri thức và trả về các kết quả hàng đầu, và `RecursiveCharacterTextSplitter` để chia các tài liệu thành các đoạn nhỏ hơn để tìm kiếm hiệu quả hơn.
+
+```python
+from langchain_community.docstore.document import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from smolagents import Tool
+from langchain_community.retrievers import BM25Retriever
+from smolagents import CodeAgent, InferenceClientModel
+
+class PartyPlanningRetrieverTool(Tool):
+    name = "party_planning_retriever"
+    description = "Sử dụng tìm kiếm ngữ nghĩa để truy xuất các ý tưởng lên kế hoạch tiệc phù hợp cho bữa tiệc theo chủ đề siêu anh hùng của Alfred tại Wayne Manor."
+    inputs = {
+        "query": {
+            "type": "string",
+            "description": "Truy vấn để thực hiện. Đây phải là một truy vấn liên quan đến lên kế hoạch tiệc hoặc chủ đề siêu anh hùng.",
+        }
+    }
+    output_type = "string"
+
+    def __init__(self, docs, **kwargs):
+        super().__init__(**kwargs)
+        self.retriever = BM25Retriever.from_documents(
+            docs, k=5  # Truy xuất top 5 tài liệu
+        )
+
+    def forward(self, query: str) -> str:
+        assert isinstance(query, str), "Truy vấn tìm kiếm của bạn phải là một chuỗi"
+
+        docs = self.retriever.invoke(
+            query,
+        )
+        return "\nRetrieved ideas:\n" + "".join(
+            [
+                f"\n\n===== Idea {str(i)} =====\n" + doc.page_content
+                for i, doc in enumerate(docs)
+            ]
+        )
+
+# Mô phỏng một cơ sở tri thức về lên kế hoạch tiệc
+party_ideas = [
+    {"text": "Một vũ hội hóa trang theo chủ đề siêu anh hùng với trang trí sang trọng, bao gồm các điểm nhấn bằng vàng và rèm nhung.", "source": "Party Ideas 1"},
+    {"text": "Thuê một DJ chuyên nghiệp có thể chơi nhạc theo chủ đề cho các siêu anh hùng như Batman và Wonder Woman.", "source": "Entertainment Ideas"},
+    {"text": "Về phục vụ ăn uống, phục vụ các món ăn được đặt tên theo các siêu anh hùng, như 'Sinh tố xanh của Hulk' và 'Bít tết năng lượng của Iron Man.'", "source": "Catering Ideas"},
+    {"text": "Trang trí với các logo siêu anh hùng mang tính biểu tượng và hình chiếu của Gotham và các thành phố siêu anh hùng khác xung quanh địa điểm.", "source": "Decoration Ideas"},
+    {"text": "Trải nghiệm tương tác với VR nơi khách có thể tham gia vào các mô phỏng siêu anh hùng hoặc cạnh tranh trong các trò chơi theo chủ đề.", "source": "Entertainment Ideas"}
+]
+
+source_docs = [
+    Document(page_content=doc["text"], metadata={"source": doc["source"]})
+    for doc in party_ideas
+]
+
+# Chia nhỏ các tài liệu thành các đoạn nhỏ hơn để tìm kiếm hiệu quả hơn
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    chunk_overlap=50,
+    add_start_index=True,
+    strip_whitespace=True,
+    separators=["\n\n", "\n", ".", " ", ""],
+)
+docs_processed = text_splitter.split_documents(source_docs)
+
+# Tạo công cụ truy xuất
+party_planning_retriever = PartyPlanningRetrieverTool(docs_processed)
+
+# Khởi tạo agent
+agent = CodeAgent(tools=[party_planning_retriever], model=InferenceClientModel())
+
+# Ví dụ sử dụng
+response = agent.run(
+    "Find ideas for a luxury superhero-themed party, including entertainment, catering, and decoration options."
+)
+
+print(response)
+```
+
+Agent nâng cao này có thể:
+1. Đầu tiên kiểm tra tài liệu để tìm thông tin liên quan
+2. Kết hợp thông tin chi tiết từ cơ sở tri thức
+3. Duy trì bối cảnh hội thoại trong bộ nhớ
+
+## Khả năng Truy xuất Nâng cao
+
+Khi xây dựng các hệ thống agentic RAG, agent có thể sử dụng các chiến lược tinh vi như:
+
+1. **Tái cấu trúc Truy vấn (Query Reformulation):** Thay vì sử dụng truy vấn thô của người dùng, agent có thể tạo ra các thuật ngữ tìm kiếm được tối ưu hóa khớp tốt hơn với các tài liệu đích.
+2. **Phân rã Truy vấn (Query Decomposition):** Thay vì sử dụng trực tiếp truy vấn của người dùng, nếu nó chứa nhiều phần thông tin cần truy vấn, nó có thể được phân rã thành nhiều truy vấn.
+3. **Mở rộng Truy vấn (Query Expansion):** Có phần giống với Tái cấu trúc Truy vấn nhưng được thực hiện nhiều lần để đặt truy vấn vào nhiều cách diễn đạt nhằm truy vấn tất cả chúng.
+4. **Xếp hạng lại (Reranking):** Sử dụng Cross-Encoders để gán điểm liên quan ngữ nghĩa và toàn diện hơn giữa các tài liệu được truy xuất và truy vấn tìm kiếm.
+5. **Truy xuất Đa bước (Multi-Step Retrieval):** Agent có thể thực hiện nhiều tìm kiếm, sử dụng kết quả ban đầu để thông báo cho các truy vấn tiếp theo.
+6. **Tích hợp Nguồn (Source Integration):** Thông tin có thể được kết hợp từ nhiều nguồn như tìm kiếm trên web và tài liệu cục bộ.
+7. **Xác thực Kết quả (Result Validation):** Nội dung được truy xuất có thể được phân tích về mức độ liên quan và độ chính xác trước khi được đưa vào phản hồi.
+
+Các hệ thống agentic RAG hiệu quả đòi hỏi sự cân nhắc cẩn thận về một số khía cạnh chính. Agent **nên lựa chọn giữa các công cụ có sẵn dựa trên loại truy vấn và ngữ cảnh**. Các hệ thống bộ nhớ giúp duy trì lịch sử hội thoại và tránh truy xuất lặp đi lặp lại. Có các chiến lược dự phòng đảm bảo hệ thống vẫn có thể cung cấp giá trị ngay cả khi các phương pháp truy xuất chính thất bại. Ngoài ra, việc thực hiện các bước xác thực giúp đảm bảo độ chính xác và mức độ liên quan của thông tin được truy xuất.
+
+## Tài nguyên
+
+- [Agentic RAG: tăng tốc RAG của bạn với tái cấu trúc truy vấn và tự truy vấn! 🚀](https://huggingface.co/learn/cookbook/agent_rag) - Công thức để phát triển một hệ thống Agentic RAG sử dụng smolagents.

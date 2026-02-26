@@ -1,0 +1,40 @@
+# Giới thiệu về các Agentic Frameworks
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/thumbnail.jpg" alt="Thumbnail"/>
+
+Chào mừng bạn đến với chương thứ hai này, nơi **chúng ta sẽ khám phá các agentic frameworks khác nhau** có thể được sử dụng để xây dựng các ứng dụng agent mạnh mẽ.
+
+Chúng ta sẽ nghiên cứu:
+
+- Trong Chương 2.1: [smolagents](https://huggingface.co/docs/smolagents/en/index)  
+- Trong Chương 2.2: [LlamaIndex](https://www.llamaindex.ai/)
+- Trong Chương 2.3: [LangGraph](https://www.langchain.com/langgraph)
+
+Hãy cùng tìm hiểu sâu hơn nào! 🕵
+
+## Khi nào nên sử dụng Agentic Framework
+
+Một agentic framework **không phải lúc nào cũng cần thiết khi xây dựng ứng dụng xung quanh LLMs**. Chúng cung cấp sự linh hoạt trong quy trình làm việc để giải quyết hiệu quả một tác vụ cụ thể, nhưng chúng không phải lúc nào cũng cần thiết.
+
+Đôi khi, **các quy trình công việc được xác định trước là đủ** để đáp ứng yêu cầu của người dùng và không thực sự cần đến agentic framework. Nếu cách tiếp cận để xây dựng một agent đơn giản, giống như một chuỗi các prompt, việc sử dụng code thông thường có thể là đủ. Lợi thế là nhà phát triển sẽ có **toàn quyền kiểm soát và hiểu biết về hệ thống của họ mà không cần các lớp trừu tượng (abstractions)**.
+
+Tuy nhiên, khi quy trình công việc trở nên phức tạp hơn, chẳng hạn như cho phép LLM gọi các hàm hoặc sử dụng nhiều agent, các lớp trừu tượng này bắt đầu trở nên hữu ích.
+
+Xem xét những ý tưởng này, chúng ta đã có thể xác định nhu cầu về một số tính năng:
+
+* Một *LLM engine* cung cấp sức mạnh cho hệ thống.
+* Một *danh sách các công cụ (list of tools)* mà agent có thể truy cập.  
+* Một *trình phân tích cú pháp (parser)* để trích xuất các lệnh gọi công cụ từ đầu ra của LLM.
+* Một *system prompt* được đồng bộ hóa với parser.
+* Một *hệ thống bộ nhớ (memory system)*.
+* *Cơ chế ghi log lỗi và thử lại* để kiểm soát các sai sót của LLM.
+
+Chúng ta sẽ khám phá cách các chủ đề này được giải quyết trong các framework khác nhau, bao gồm `smolagents`, `LlamaIndex`, và `LangGraph`.
+
+## Các Chương về Agentic Frameworks
+
+| Framework  | Mô tả | Tác giả Chương |
+|------------|----------------|----------------|
+| [smolagents](./smolagents/introduction) | Framework cho Agents được phát triển bởi Hugging Face. | Sergio Paniego - [HF](https://huggingface.co/sergiopaniego) - [X](https://x.com/sergiopaniego) - [Linkedin](https://www.linkedin.com/in/sergio-paniego-blanco) |
+| [Llama-Index](./llama-index/introduction) | Bộ công cụ end-to-end để đưa một AI agent được tăng cường ngữ cảnh vào thực tế (production) | David Berenstein - [HF](https://huggingface.co/davidberenstein1957) - [X](https://x.com/davidberenstei) - [Linkedin](https://www.linkedin.com/in/davidberenstein) |
+| [LangGraph](./langgraph/introduction) | Agents cho phép điều phối trạng thái (stateful orchestration) của các agent | Joffrey THOMAS - [HF](https://huggingface.co/Jofthomas) - [X](https://x.com/Jthmas404) - [Linkedin](https://www.linkedin.com/in/joffrey-thomas) |

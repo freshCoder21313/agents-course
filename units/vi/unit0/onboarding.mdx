@@ -52,6 +52,50 @@ Hãy giúp khóa học tiếp cận nhiều người hơn! Bạn có thể hỗ 
 
 Tải hình ảnh bằng cách bấm 👉 [tại đây](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/communication/share.png?download=true)
 
+### Bước 5: Chạy các Model Cục bộ với Ollama (Trong trường hợp bạn gặp giới hạn Credit)
+
+1. **Cài đặt Ollama**
+
+    Làm theo hướng dẫn chính thức <a href="https://ollama.com/download" target="_blank"> tại đây.</a>
+
+2. **Tải một model về máy**
+
+    ```bash
+    ollama pull qwen2:7b
+    ```
+
+    Ở đây, chúng ta tải <a href="https://ollama.com/library/qwen2:7b" target="_blank"> model qwen2:7b</a>. Kiểm tra <a href="https://ollama.com/search" target="_blank">trang web ollama</a> để biết thêm các model khác.
+
+3. **Chạy Ollama ở chế độ nền (Trong một terminal)**
+    ``` bash
+    ollama serve
+    ```
+
+    Nếu bạn gặp lỗi "listen tcp 127.0.0.1:11434: bind: address already in use", bạn có thể dùng lệnh `sudo lsof -i :11434` để xác định ID tiến trình (PID) hiện đang sử dụng cổng này. Nếu tiến trình là `ollama`, có thể script cài đặt ở trên đã khởi động dịch vụ ollama, vì vậy bạn có thể bỏ qua lệnh khởi động Ollama này.
+
+4. **Sử dụng `LiteLLMModel` thay vì `InferenceClientModel`**
+
+   Để sử dụng module `LiteLLMModel` trong `smolagents`, bạn có thể chạy lệnh `pip` để cài đặt module.
+
+``` bash
+    pip install 'smolagents[litellm]'
+```
+
+``` python
+    from smolagents import LiteLLMModel
+
+    model = LiteLLMModel(
+        model_id="ollama_chat/qwen2:7b",  # Hoặc thử các model khác được hỗ trợ bởi Ollama
+        api_base="http://127.0.0.1:11434",  # Server cục bộ mặc định của Ollama
+        num_ctx=8192,
+    )
+```
+
+5. **Tại sao cách này hoạt động?**
+- Ollama phục vụ các model cục bộ sử dụng API tương thích với OpenAI tại `http://localhost:11434`.
+- `LiteLLMModel` được xây dựng để giao tiếp với bất kỳ model nào hỗ trợ định dạng API chat/completion của OpenAI.
+- Điều này có nghĩa là bạn có thể đơn giản thay thế `InferenceClientModel` bằng `LiteLLMModel` mà không cần thay đổi code nào khác. Đó là một giải pháp plug-and-play liền mạch.
+
 Chúc mừng! 🎉 **Bạn đã hoàn thành quá trình làm quen**! Giờ bạn đã sẵn sàng khám phá về AI Agents. Học vui nhé!
 
 Học mãi, giữ vững tinh thần nhé 🤗

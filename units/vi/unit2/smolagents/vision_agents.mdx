@@ -1,0 +1,221 @@
+<CourseFloatingBanner 
+  classNames="absolute z-10 right-0 top-0"
+  notebooks={[
+    {label: "Google Colab", value: "https://colab.research.google.com/#fileId=https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/vision_agents.ipynb"},
+]}
+askForHelpUrl="http://hf.co/join/discord" />
+
+# Vision Agents với smolagents
+
+> [!WARNING]
+> Các ví dụ trong phần này yêu cầu quyền truy cập vào một mô hình VLM mạnh mẽ. Chúng mình đã thử nghiệm chúng bằng GPT-4o API.  
+> Tuy nhiên, phần <a href="./why_use_smolagents">Tại sao nên sử dụng smolagents</a> thảo luận về các giải pháp thay thế được smolagents và Hugging Face hỗ trợ. Nếu bạn muốn khám phá các lựa chọn khác, hãy chắc chắn kiểm tra phần đó.
+
+Trao quyền cho các agent với khả năng thị giác (visual capabilities) là rất quan trọng để giải quyết các tác vụ vượt ra ngoài xử lý văn bản. Nhiều thách thức trong thế giới thực, chẳng hạn như duyệt web hoặc hiểu tài liệu, yêu cầu phân tích nội dung hình ảnh phong phú. May mắn thay, `smolagents` cung cấp hỗ trợ tích hợp cho các mô hình ngôn ngữ-thị giác (vision-language models - VLMs), cho phép các agent xử lý và diễn giải hình ảnh hiệu quả.  
+
+Trong ví dụ này, hãy tưởng tượng Alfred, quản gia tại Wayne Manor, được giao nhiệm vụ xác minh danh tính của các khách mời tham dự bữa tiệc. Như bạn có thể tưởng tượng, Alfred có thể không quen thuộc với tất cả mọi người đến. Để giúp anh ấy, chúng ta có thể sử dụng một agent xác minh danh tính của họ bằng cách tìm kiếm thông tin hình ảnh về ngoại hình của họ bằng cách sử dụng VLM. Điều này sẽ cho phép Alfred đưa ra quyết định sáng suốt về việc ai có thể vào. Hãy cùng xây dựng ví dụ này!
+
+
+## Cung cấp Hình ảnh khi Bắt đầu Thực thi Agent
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/vision_agents.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Trong cách tiếp cận này, hình ảnh được truyền cho agent lúc bắt đầu và được lưu trữ dưới dạng `task_images` cùng với task prompt. Sau đó, agent xử lý những hình ảnh này trong suốt quá trình thực thi của nó.  
+
+Xem xét trường hợp Alfred muốn xác minh danh tính của các siêu anh hùng tham dự bữa tiệc. Anh ấy đã có một tập dữ liệu hình ảnh từ các bữa tiệc trước đó với tên của các khách mời. Đưa ra hình ảnh của một vị khách mới, agent có thể so sánh nó với tập dữ liệu hiện có và đưa ra quyết định về việc có cho họ vào hay không.  
+
+Trong trường hợp này, một vị khách đang cố gắng vào và Alfred nghi ngờ rằng vị khách này có thể là The Joker giả danh Wonder Woman. Alfred cần xác minh danh tính của họ để ngăn chặn bất kỳ ai không mong muốn vào trong.  
+
+Hãy xây dựng ví dụ. Đầu tiên, hình ảnh được tải. Trong trường hợp này, chúng ta sử dụng hình ảnh từ Wikipedia để giữ cho ví dụ tối giản, nhưng hãy tưởng tượng trường hợp sử dụng có thể xảy ra! 
+
+```python
+from PIL import Image
+import requests
+from io import BytesIO
+
+image_urls = [
+    "https://upload.wikimedia.org/wikipedia/commons/e/e8/The_Joker_at_Wax_Museum_Plus.jpg", # Hình ảnh Joker
+    "https://upload.wikimedia.org/wikipedia/en/9/98/Joker_%28DC_Comics_character%29.jpg" # Hình ảnh Joker
+]
+
+images = []
+for url in image_urls:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36" 
+    }
+    response = requests.get(url,headers=headers)
+    image = Image.open(BytesIO(response.content)).convert("RGB")
+    images.append(image)
+```
+
+Bây giờ chúng ta đã có hình ảnh, agent sẽ cho chúng ta biết liệu một khách mời có thực sự là một siêu anh hùng (Wonder Woman) hay một kẻ phản diện (The Joker).
+
+```python
+from smolagents import CodeAgent, OpenAIServerModel
+
+model = OpenAIServerModel(model_id="gpt-4o")
+
+# Khởi tạo agent
+agent = CodeAgent(
+    tools=[],
+    model=model,
+    max_steps=20,
+    verbosity_level=2
+)
+
+response = agent.run(
+    """
+    Mô tả trang phục và cách trang điểm mà nhân vật truyện tranh trong những bức ảnh này đang mặc và trả về mô tả đó.
+    Hãy cho tôi biết nếu vị khách này là The Joker hay Wonder Woman.
+    """,
+    images=images
+)
+```
+
+Trong trường hợp lần chạy của tôi, đầu ra như sau, mặc dù nó có thể thay đổi trong trường hợp của bạn, như chúng ta đã thảo luận:
+
+```python
+    {
+        'Costume and Makeup - First Image': (
+            'Áo khoác màu tím và cà vạt hoặc cravat giống lụa màu tím trên áo sơ mi màu vàng mù tạt.',
+            'Mặt sơn trắng với các đường nét phóng đại, lông mày đậm, trang điểm mắt xanh, môi đỏ tạo thành một nụ cười rộng.'
+        ),
+        'Costume and Makeup - Second Image': (
+            'Bộ vest sẫm màu có hoa trên ve áo, tay cầm một lá bài.',
+            'Làn da nhợt nhạt, mái tóc xanh lá cây, đôi môi rất đỏ với một nụ cười nhếch mép phóng đại.'
+        ),
+        'Character Identity': 'Nhân vật này giống với các mô tả đã biết về The Joker từ các phương tiện truyền thông truyện tranh.'
+    }
+```
+
+Trong trường hợp này, đầu ra tiết lộ rằng người này đang mạo danh người khác, vì vậy chúng ta có thể ngăn chặn The Joker vào bữa tiệc!
+
+## Cung cấp Hình ảnh với Truy xuất Động
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/vision_web_browser.py" target="_blank">tệp Python này</a>
+
+Cách tiếp cận trước đó rất có giá trị và có nhiều trường hợp sử dụng tiềm năng. Tuy nhiên, trong những tình huống mà khách mời không có trong cơ sở dữ liệu, chúng ta cần khám phá các cách khác để nhận dạng họ. Một giải pháp khả thi là truy xuất động hình ảnh và thông tin từ các nguồn bên ngoài, chẳng hạn như duyệt web để biết thông tin chi tiết.
+
+Trong cách tiếp cận này, hình ảnh được thêm động vào bộ nhớ của agent trong quá trình thực thi. Như chúng ta đã biết, các agent trong `smolagents` dựa trên lớp `MultiStepAgent`, là một sự trừu tượng hóa của framework ReAct. Lớp này hoạt động trong một chu kỳ có cấu trúc nơi các biến và kiến thức khác nhau được ghi lại ở các giai đoạn khác nhau:
+
+1. **SystemPromptStep:** Lưu trữ system prompt.
+2. **TaskStep:** Ghi lại truy vấn của người dùng và bất kỳ đầu vào nào được cung cấp.
+3. **ActionStep:** Nắm bắt nhật ký từ các hành động và kết quả của agent.
+
+Cách tiếp cận có cấu trúc này cho phép các agent kết hợp thông tin hình ảnh một cách linh hoạt và phản hồi thích ứng với các tác vụ đang phát triển. Dưới đây là sơ đồ chúng ta đã thấy, minh họa quy trình làm việc động và cách các bước khác nhau tích hợp trong vòng đời của agent. Khi duyệt web, agent có thể chụp ảnh màn hình và lưu chúng dưới dạng `observation_images` trong `ActionStep`.
+
+![Dynamic image retrieval](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/smolagents-can-see/diagram_adding_vlms_smolagents.png)
+
+Bây giờ chúng ta đã hiểu nhu cầu, hãy xây dựng ví dụ hoàn chỉnh của chúng ta. Trong trường hợp này, Alfred muốn kiểm soát hoàn toàn quá trình xác minh khách, vì vậy duyệt web để biết chi tiết trở thành một giải pháp khả thi. Để hoàn thành ví dụ này, chúng ta cần một bộ công cụ mới cho agent. Ngoài ra, chúng ta sẽ sử dụng Selenium và Helium, là các công cụ tự động hóa trình duyệt. Điều này sẽ cho phép chúng ta xây dựng một agent khám phá web, tìm kiếm thông tin chi tiết về một vị khách tiềm năng và truy xuất thông tin xác minh. Hãy cài đặt các công cụ cần thiết:
+
+```bash
+pip install "smolagents[all]" helium selenium python-dotenv
+```
+
+Chúng ta sẽ cần một tập hợp các agent tools được thiết kế đặc biệt để duyệt web, chẳng hạn như `search_item_ctrl_f`, `go_back`, và `close_popups`. Các công cụ này cho phép agent hành động như một người đang điều hướng web.
+
+```python
+@tool
+def search_item_ctrl_f(text: str, nth_result: int = 1) -> str:
+    """
+    Tìm kiếm văn bản trên trang hiện tại thông qua Ctrl + F và nhảy đến lần xuất hiện thứ nth.
+    Args:
+        text: Văn bản cần tìm kiếm
+        nth_result: Lần xuất hiện nào để nhảy tới (mặc định: 1)
+    """
+    elements = driver.find_elements(By.XPATH, f"//*[contains(text(), '{text}')]")
+    if nth_result > len(elements):
+        raise Exception(f"Match n°{nth_result} not found (only {len(elements)} matches found)")
+    result = f"Found {len(elements)} matches for '{text}'."
+    elem = elements[nth_result - 1]
+    driver.execute_script("arguments[0].scrollIntoView(true);", elem)
+    result += f"Focused on element {nth_result} of {len(elements)}"
+    return result
+
+
+@tool
+def go_back() -> None:
+    """Quay lại trang trước."""
+    driver.back()
+
+
+@tool
+def close_popups() -> str:
+    """
+    Đóng bất kỳ modal hoặc pop-up nào hiển thị trên trang. Sử dụng công cụ này để loại bỏ các cửa sổ pop-up! Công cụ này không hoạt động trên các biểu ngữ đồng ý cookie.
+    """
+    webdriver.ActionChains(driver).send_keys(Keys.ESCAPE).perform()
+```
+
+Chúng ta cũng cần chức năng lưu ảnh màn hình, vì đây sẽ là một phần thiết yếu trong những gì agent VLM của chúng ta sử dụng để hoàn thành tác vụ. Chức năng này chụp ảnh màn hình và lưu nó trong `step_log.observations_images = [image.copy()]`, cho phép agent lưu trữ và xử lý hình ảnh một cách động khi nó điều hướng.
+
+```python
+def save_screenshot(step_log: ActionStep, agent: CodeAgent) -> None:
+    sleep(1.0)  # Để các hoạt ảnh JavaScript diễn ra trước khi chụp ảnh màn hình
+    driver = helium.get_driver()
+    current_step = step_log.step_number
+    if driver is not None:
+        for step_logs in agent.logs:  # Xóa các ảnh màn hình trước đó khỏi nhật ký để xử lý gọn nhẹ
+            if isinstance(step_log, ActionStep) and step_log.step_number <= current_step - 2:
+                step_logs.observations_images = None
+        png_bytes = driver.get_screenshot_as_png()
+        image = Image.open(BytesIO(png_bytes))
+        print(f"Captured a browser screenshot: {image.size} pixels")
+        step_log.observations_images = [image.copy()]  # Tạo một bản sao để đảm bảo nó tồn tại, quan trọng!
+
+    # Cập nhật các quan sát với URL hiện tại
+    url_info = f"Current url: {driver.current_url}"
+    step_log.observations = url_info if step_logs.observations is None else step_log.observations + "\n" + url_info
+    return
+```
+
+Hàm này được chuyển cho agent dưới dạng `step_callback`, vì nó được kích hoạt ở cuối mỗi bước trong quá trình thực thi của agent. Điều này cho phép agent tự động chụp và lưu trữ ảnh màn hình trong suốt quá trình của nó.
+
+Bây giờ, chúng ta có thể tạo vision agent của mình để duyệt web, cung cấp cho nó các công cụ chúng ta đã tạo, cùng với `DuckDuckGoSearchTool` để khám phá web. Công cụ này sẽ giúp agent truy xuất thông tin cần thiết để xác minh danh tính của khách mời dựa trên các manh mối trực quan.
+
+```python
+from smolagents import CodeAgent, OpenAIServerModel, DuckDuckGoSearchTool
+model = OpenAIServerModel(model_id="gpt-4o")
+
+agent = CodeAgent(
+    tools=[DuckDuckGoSearchTool(), go_back, close_popups, search_item_ctrl_f],
+    model=model,
+    additional_authorized_imports=["helium"],
+    step_callbacks=[save_screenshot],
+    max_steps=20,
+    verbosity_level=2,
+)
+```
+
+Với điều đó, Alfred đã sẵn sàng để kiểm tra danh tính của khách mời và đưa ra các quyết định sáng suốt về việc có nên cho họ vào bữa tiệc hay không:
+
+```python
+agent.run("""
+Tôi là Alfred, quản gia của Wayne Manor, chịu trách nhiệm xác minh danh tính của khách mời tại bữa tiệc. Một siêu anh hùng đã đến cổng và tự xưng là Wonder Woman, nhưng tôi cần xác nhận xem cô ấy có đúng như những gì cô ấy nói hay không.
+
+Vui lòng tìm kiếm hình ảnh của Wonder Woman và tạo ra một mô tả hình ảnh chi tiết dựa trên những hình ảnh đó. Ngoài ra, hãy điều hướng đến Wikipedia để thu thập các chi tiết chính về ngoại hình của cô ấy. Với thông tin này, tôi có thể xác định xem có nên cấp cho cô ấy quyền truy cập vào sự kiện hay không.
+""" + helium_instructions)
+```
+
+Bạn có thể thấy rằng chúng ta bao gồm `helium_instructions` như một phần của tác vụ. Prompt đặc biệt này nhằm kiểm soát việc điều hướng của agent, đảm bảo rằng nó tuân theo các bước chính xác trong khi duyệt web.
+
+Hãy xem cách này hoạt động trong video dưới đây:
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/rObJel7-OLc?si=TnNwQ8rqXqun_pqE" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+Đây là kết quả cuối cùng:
+
+```python
+Câu trả lời cuối cùng: Wonder Woman thường được miêu tả mặc một chiếc áo nịt ngực màu đỏ và vàng, quần đùi hoặc váy xanh có ngôi sao trắng, vương miện vàng, vòng tay bạc và một sợi dây thừng sự thật (Lasso of Truth) bằng vàng. Cô ấy là Công chúa Diana của Themyscira, được biết đến với cái tên Diana Prince trong thế giới của loài người.
+```
+
+Với tất cả những điều đó, chúng ta đã tạo thành công trình xác minh danh tính cho bữa tiệc! Alfred hiện có các công cụ cần thiết để đảm bảo chỉ những vị khách phù hợp mới được bước qua cửa. Mọi thứ đã sẵn sàng để có một khoảng thời gian tuyệt vời tại Wayne Manor!
+
+
+## Đọc thêm
+
+- [Chúng tôi vừa ban cho smolagents đôi mắt (We just gave sight to smolagents)](https://huggingface.co/blog/smolagents-can-see) - Blog mô tả chức năng của vision agent.
+- [Tự động hóa Trình duyệt Web với Agents 🤖🌐](https://huggingface.co/docs/smolagents/examples/web_browser) - Ví dụ cho việc Duyệt web sử dụng vision agent.
+- [Ví dụ về Web Browser Vision Agent](https://github.com/huggingface/smolagents/blob/main/src/smolagents/vision_web_browser.py) - Ví dụ cho việc Duyệt web sử dụng vision agent.

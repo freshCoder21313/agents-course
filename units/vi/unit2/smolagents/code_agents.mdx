@@ -1,0 +1,393 @@
+<CourseFloatingBanner
+  classNames="absolute z-10 right-0 top-0"
+  notebooks={[
+    {label: "Google Colab", value: "https://colab.research.google.com/#fileId=https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/code_agents.ipynb"},
+]}
+askForHelpUrl="http://hf.co/join/discord"
+ />
+
+# Xây dựng các Agent sử dụng Code
+
+Code agents là loại agent mặc định trong `smolagents`. Chúng tạo ra các lệnh gọi công cụ Python để thực hiện các hành động, đạt được sự biểu diễn hành động hiệu quả, biểu cảm và chính xác. 
+
+Cách tiếp cận hợp lý của chúng làm giảm số lượng hành động cần thiết, đơn giản hóa các hoạt động phức tạp và cho phép tái sử dụng các chức năng mã hiện có. `smolagents` cung cấp một framework nhẹ để xây dựng code agents, được triển khai trong khoảng 1.000 dòng code.
+
+![Code vs JSON Actions](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/code_vs_json_actions.png)
+Đồ họa từ bài báo [Executable Code Actions Elicit Better LLM Agents](https://huggingface.co/papers/2402.01030)
+
+> [!TIP]
+> Nếu bạn muốn tìm hiểu thêm về lý do tại sao code agents lại hiệu quả, hãy xem <a href="https://huggingface.co/docs/smolagents/en/conceptual_guides/intro_agents#code-agents" target="_blank">hướng dẫn này</a> từ tài liệu smolagents.
+
+## Tại sao lại là Code Agents?
+
+Trong quy trình agent nhiều bước, LLM viết và thực thi các hành động, thường liên quan đến các lệnh gọi công cụ bên ngoài. Các phương pháp tiếp cận truyền thống sử dụng định dạng JSON để chỉ định tên công cụ và đối số dưới dạng chuỗi, **mà hệ thống phải phân tích cú pháp để xác định công cụ nào cần thực thi**.
+
+Tuy nhiên, nghiên cứu cho thấy rằng **các LLM gọi công cụ hoạt động hiệu quả hơn với mã trực tiếp**. Đây là nguyên tắc cốt lõi của `smolagents`, như được hiển thị trong sơ đồ trên từ [Executable Code Actions Elicit Better LLM Agents](https://huggingface.co/papers/2402.01030).
+
+Viết hành động bằng mã thay vì JSON mang lại một số lợi thế chính:
+
+* **Khả năng kết hợp (Composability)**: Dễ dàng kết hợp và tái sử dụng các hành động
+* **Quản lý đối tượng (Object Management)**: Làm việc trực tiếp với các cấu trúc phức tạp như hình ảnh
+* **Tính tổng quát (Generality)**: Biểu thị bất kỳ tác vụ nào có thể tính toán được
+* **Tự nhiên đối với LLM**: Mã chất lượng cao đã có sẵn trong dữ liệu huấn luyện LLM
+
+## Code Agent hoạt động như thế nào?
+
+![From https://huggingface.co/docs/smolagents/conceptual_guides/react](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/smolagents/codeagent_docs.png)
+
+Sơ đồ trên minh họa cách `CodeAgent.run()` hoạt động, theo framework ReAct mà chúng ta đã đề cập trong Chương 1. Sự trừu tượng chính cho các agent trong `smolagents` là `MultiStepAgent`, đóng vai trò là khối xây dựng cốt lõi. `CodeAgent` là một loại `MultiStepAgent` đặc biệt, như chúng ta sẽ thấy trong ví dụ bên dưới.  
+
+Một `CodeAgent` thực hiện các hành động thông qua một chu trình các bước, với các biến và kiến thức hiện có được kết hợp vào ngữ cảnh của agent, được lưu giữ trong nhật ký thực thi (execution log):  
+
+1. System prompt được lưu trữ trong `SystemPromptStep`, và truy vấn của người dùng được ghi lại trong `TaskStep`.
+
+2. Sau đó, vòng lặp while sau được thực thi:
+
+    2.1 Phương thức `agent.write_memory_to_messages()` ghi nhật ký của agent vào danh sách các [tin nhắn trò chuyện](https://huggingface.co/docs/transformers/main/en/chat_templating) có thể đọc được bởi LLM.
+    
+    2.2 Những tin nhắn này được gửi đến một `Model`, tạo ra một completion (hoàn thành). 
+    
+    2.3 Completion được phân tích cú pháp để trích xuất hành động, trong trường hợp của chúng ta, nên là một đoạn mã vì chúng ta đang làm việc với `CodeAgent`.  
+    
+    2.4 Hành động được thực thi.
+    
+    2.5 Kết quả được ghi lại vào bộ nhớ trong `ActionStep`.
+
+Vào cuối mỗi bước, nếu agent bao gồm bất kỳ lệnh gọi hàm nào (trong `agent.step_callback`), chúng sẽ được thực thi.
+
+## Hãy xem một số ví dụ
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/code_agents.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Alfred đang lên kế hoạch cho một bữa tiệc tại dinh thự gia đình Wayne và cần sự giúp đỡ của bạn để đảm bảo mọi thứ diễn ra suôn sẻ. Để hỗ trợ anh ấy, chúng ta sẽ áp dụng những gì đã học về cách thức hoạt động của một `CodeAgent` nhiều bước.
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/smolagents/alfred-party.jpg" alt="Alfred Party"/>
+
+Nếu bạn chưa cài đặt `smolagents`, bạn có thể thực hiện bằng cách chạy lệnh sau:
+
+```bash
+pip install smolagents -U
+```
+
+Hãy cũng đăng nhập vào Hugging Face Hub để có quyền truy cập vào Serverless Inference API.
+
+```python
+from huggingface_hub import login
+
+login()
+```
+
+### Chọn Danh sách phát nhạc cho Bữa tiệc Sử dụng `smolagents`
+
+Âm nhạc là một phần thiết yếu của một bữa tiệc thành công! Alfred cần một chút trợ giúp để chọn danh sách phát. May mắn thay, `smolagents` đã hỗ trợ chúng ta! Chúng ta có thể xây dựng một agent có khả năng tìm kiếm trên web bằng DuckDuckGo. Để cung cấp cho agent quyền truy cập vào công cụ này, chúng ta đưa nó vào danh sách công cụ khi tạo agent.
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/smolagents/alfred-playlist.jpg" alt="Alfred Playlist"/>
+
+Đối với model, chúng ta sẽ dựa vào `InferenceClientModel`, cung cấp quyền truy cập vào [Serverless Inference API](https://huggingface.co/docs/api-inference/index) của Hugging Face. Model mặc định là `"Qwen/Qwen2.5-Coder-32B-Instruct"`, có hiệu suất cao và có sẵn để suy luận nhanh, nhưng bạn có thể chọn bất kỳ model tương thích nào từ Hub.  
+
+Chạy một agent khá đơn giản:
+
+```python
+from smolagents import CodeAgent, DuckDuckGoSearchTool, InferenceClientModel
+
+agent = CodeAgent(tools=[DuckDuckGoSearchTool()], model=InferenceClientModel())
+
+agent.run("Tìm kiếm các đề xuất âm nhạc hay nhất cho một bữa tiệc tại dinh thự Wayne.")
+```
+
+Khi bạn chạy ví dụ này, đầu ra sẽ **hiển thị dấu vết (trace) của các bước quy trình làm việc đang được thực thi**. Nó cũng sẽ in mã Python tương ứng với thông báo: 
+
+```python
+ ─ Executing parsed code: ──────────────────────────────────────────────────────────────────────────────────────── 
+  results = web_search(query="best music for a Batman party")                                                      
+  print(results)                                                                                                   
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+```
+
+Sau vài bước, bạn sẽ thấy danh sách phát được tạo mà Alfred có thể sử dụng cho bữa tiệc! 🎵
+
+### Sử dụng một Công cụ Tùy chỉnh để Chuẩn bị Thực đơn
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/smolagents/alfred-menu.jpg" alt="Alfred Menu"/>
+
+Bây giờ chúng ta đã chọn được danh sách phát, chúng ta cần tổ chức thực đơn cho các khách mời. Một lần nữa, Alfred có thể tận dụng `smolagents` để làm điều đó. Ở đây, chúng ta sử dụng trình trang trí (decorator) `@tool` để định nghĩa một hàm tùy chỉnh hoạt động như một công cụ. Chúng ta sẽ đề cập đến việc tạo công cụ chi tiết hơn sau, vì vậy bây giờ, chúng ta có thể chỉ cần chạy mã.
+
+Như bạn có thể thấy trong ví dụ bên dưới, chúng ta sẽ tạo một công cụ bằng cách sử dụng decorator `@tool` và đưa nó vào danh sách `tools`.  
+
+```python
+from smolagents import CodeAgent, tool, InferenceClientModel
+
+# Công cụ đề xuất thực đơn dựa trên dịp
+@tool
+def suggest_menu(occasion: str) -> str:
+    """
+    Đề xuất thực đơn dựa trên dịp.
+    Args:
+        occasion (str): Loại dịp cho bữa tiệc. Các giá trị được phép là:
+                        - "casual": Thực đơn cho bữa tiệc thân mật.
+                        - "formal": Thực đơn cho bữa tiệc trang trọng.
+                        - "superhero": Thực đơn cho bữa tiệc siêu anh hùng.
+                        - "custom": Thực đơn tùy chỉnh.
+    """
+    if occasion == "casual":
+        return "Pizza, đồ ăn nhẹ và đồ uống."
+    elif occasion == "formal":
+        return "Bữa tối 3 món với rượu vang và tráng miệng."
+    elif occasion == "superhero":
+        return "Tiệc đứng với thực phẩm giàu năng lượng và tốt cho sức khỏe."
+    else:
+        return "Thực đơn tùy chỉnh cho quản gia."
+
+# Alfred, người quản gia, đang chuẩn bị thực đơn cho bữa tiệc
+agent = CodeAgent(tools=[suggest_menu], model=InferenceClientModel())
+
+# Chuẩn bị thực đơn cho bữa tiệc
+agent.run("Prepare a formal menu for the party.")
+```
+
+Agent sẽ chạy trong vài bước cho đến khi tìm thấy câu trả lời. Việc chỉ định chính xác các giá trị được phép trong docstring giúp hướng dẫn agent đến các giá trị đối số `occasion` tồn tại và hạn chế ảo giác (hallucinations).
+
+Thực đơn đã sẵn sàng! 🥗
+
+### Sử dụng Python Imports Bên trong Agent
+
+Chúng ta đã có danh sách phát và thực đơn sẵn sàng, nhưng chúng ta cần kiểm tra thêm một chi tiết quan trọng nữa: thời gian chuẩn bị!
+
+Alfred cần tính toán xem khi nào mọi thứ sẽ sẵn sàng nếu anh ấy bắt đầu chuẩn bị ngay bây giờ, trong trường hợp họ cần sự hỗ trợ từ các siêu anh hùng khác.
+
+`smolagents` chuyên về các agent viết và thực thi các đoạn mã Python, cung cấp thực thi trong môi trường cô lập (sandboxed execution) để bảo mật.  
+
+**Thực thi mã có các biện pháp bảo mật nghiêm ngặt** - các import bên ngoài danh sách an toàn được xác định trước sẽ bị chặn theo mặc định. Tuy nhiên, bạn có thể cấp phép cho các import bổ sung bằng cách chuyển chúng dưới dạng chuỗi trong `additional_authorized_imports`.
+Để biết thêm chi tiết về thực thi mã an toàn, hãy xem [hướng dẫn](https://huggingface.co/docs/smolagents/tutorials/secure_code_execution) chính thức.
+
+Khi tạo agent, chúng ta sẽ sử dụng `additional_authorized_imports` để cho phép import mô-đun `datetime`. 
+
+```python
+from smolagents import CodeAgent, InferenceClientModel
+import numpy as np
+import time
+import datetime
+
+agent = CodeAgent(tools=[], model=InferenceClientModel(), additional_authorized_imports=['datetime'])
+
+agent.run(
+    """
+    Alfred cần chuẩn bị cho bữa tiệc. Dưới đây là các nhiệm vụ:
+    1. Chuẩn bị đồ uống - 30 phút
+    2. Trang trí dinh thự - 60 phút
+    3. Thiết lập thực đơn - 45 phút
+    4. Chuẩn bị âm nhạc và danh sách phát - 45 phút
+
+    Nếu chúng ta bắt đầu ngay bây giờ, bữa tiệc sẽ sẵn sàng vào lúc mấy giờ?
+    """
+)
+```
+
+Những ví dụ này chỉ là khởi đầu của những gì bạn có thể làm với code agents, và chúng ta đã bắt đầu thấy tiện ích của chúng cho việc chuẩn bị bữa tiệc. 
+Bạn có thể tìm hiểu thêm về cách xây dựng code agents trong [tài liệu smolagents](https://huggingface.co/docs/smolagents).
+
+Tóm lại, `smolagents` chuyên về các agent viết và thực thi các đoạn mã Python, cung cấp thực thi trong môi trường cô lập (sandboxed execution) để bảo mật. Nó hỗ trợ cả các mô hình ngôn ngữ cục bộ và dựa trên API, làm cho nó thích ứng với các môi trường phát triển khác nhau.  
+
+### Chia sẻ Agent Chuẩn bị Tiệc Tùy chỉnh của Chúng ta lên Hub
+
+Sẽ thật **tuyệt vời nếu chia sẻ agent Alfred của chính chúng ta với cộng đồng** phải không? Bằng cách đó, bất kỳ ai cũng có thể dễ dàng tải xuống và sử dụng agent trực tiếp từ Hub, mang người lên kế hoạch tiệc tùng tối thượng của Gotham đến ngay trong tầm tay họ! Hãy biến điều đó thành hiện thực! 🎉
+
+Thư viện `smolagents` làm cho điều này trở nên khả thi bằng cách cho phép bạn chia sẻ một agent hoàn chỉnh với cộng đồng và tải xuống những agent khác để sử dụng ngay lập tức. Nó đơn giản như sau:
+
+```python
+# Change to your username and repo name
+agent.push_to_hub('sergiopaniego/AlfredAgent')
+```
+
+Để tải xuống agent một lần nữa, hãy sử dụng mã bên dưới:
+
+```python
+# Change to your username and repo name
+alfred_agent = agent.from_hub('sergiopaniego/AlfredAgent', trust_remote_code=True)
+
+alfred_agent.run("Give me the best playlist for a party at Wayne's mansion. The party idea is a 'villain masquerade' theme")  
+```
+
+Điều thú vị nữa là các agent được chia sẻ có sẵn trực tiếp dưới dạng Hugging Face Spaces, cho phép bạn tương tác với chúng trong thời gian thực. Bạn có thể khám phá các agent khác [tại đây](https://huggingface.co/spaces/davidberenstein1957/smolagents-and-tools).
+
+Ví dụ, _AlfredAgent_ có sẵn [tại đây](https://huggingface.co/spaces/sergiopaniego/AlfredAgent). Bạn có thể thử trực tiếp bên dưới:
+
+<iframe
+	src="https://sergiopaniego-alfredagent.hf.space/"
+	frameborder="0"
+	width="850"
+	height="450"
+></iframe>
+
+Bạn có thể tự hỏi—làm thế nào Alfred xây dựng một agent như vậy bằng cách sử dụng `smolagents`? Bằng cách tích hợp một số công cụ, anh ấy có thể tạo ra một agent như sau. Đừng lo lắng về các công cụ lúc này, vì chúng ta sẽ có một phần dành riêng sau trong chương này để khám phá điều đó một cách chi tiết:
+
+```python
+from smolagents import CodeAgent, DuckDuckGoSearchTool, FinalAnswerTool, InferenceClientModel, Tool, tool, VisitWebpageTool
+
+@tool
+def suggest_menu(occasion: str) -> str:
+    """
+    Đề xuất thực đơn dựa trên dịp.
+    Args:
+        occasion: Loại dịp cho bữa tiệc.
+    """
+    if occasion == "casual":
+        return "Pizza, đồ ăn nhẹ và đồ uống."
+    elif occasion == "formal":
+        return "Bữa tối 3 món với rượu vang và tráng miệng."
+    elif occasion == "superhero":
+        return "Tiệc đứng với thực phẩm giàu năng lượng và tốt cho sức khỏe."
+    else:
+        return "Thực đơn tùy chỉnh cho quản gia."
+
+@tool
+def catering_service_tool(query: str) -> str:
+    """
+    Công cụ này trả về dịch vụ ăn uống được đánh giá cao nhất ở thành phố Gotham.
+    
+    Args:
+        query: Một thuật ngữ tìm kiếm để tìm các dịch vụ ăn uống.
+    """
+    # Danh sách ví dụ về các dịch vụ ăn uống và xếp hạng của chúng
+    services = {
+        "Gotham Catering Co.": 4.9,
+        "Wayne Manor Catering": 4.8,
+        "Gotham City Events": 4.7,
+    }
+    
+    # Tìm dịch vụ ăn uống được đánh giá cao nhất (mô phỏng lọc truy vấn tìm kiếm)
+    best_service = max(services, key=services.get)
+    
+    return best_service
+
+class SuperheroPartyThemeTool(Tool):
+    name = "superhero_party_theme_generator"
+    description = """
+    Công cụ này đề xuất các ý tưởng tiệc theo chủ đề siêu anh hùng sáng tạo dựa trên một danh mục.
+    Nó trả về một ý tưởng chủ đề tiệc độc đáo."""
+    
+    inputs = {
+        "category": {
+            "type": "string",
+            "description": "Loại tiệc siêu anh hùng (ví dụ: 'classic heroes', 'villain masquerade', 'futuristic Gotham').",
+        }
+    }
+    
+    output_type = "string"
+
+    def forward(self, category: str):
+        themes = {
+            "classic heroes": "Justice League Gala: Guests come dressed as their favorite DC heroes with themed cocktails like 'The Kryptonite Punch'.",
+            "villain masquerade": "Gotham Rogues' Ball: A mysterious masquerade where guests dress as classic Batman villains.",
+            "futuristic Gotham": "Neo-Gotham Night: A cyberpunk-style party inspired by Batman Beyond, with neon decorations and futuristic gadgets."
+        }
+        
+        return themes.get(category.lower(), "Themed party idea not found. Try 'classic heroes', 'villain masquerade', or 'futuristic Gotham'.")
+
+
+# Alfred, người quản gia, đang chuẩn bị thực đơn cho bữa tiệc
+agent = CodeAgent(
+    tools=[
+        DuckDuckGoSearchTool(), 
+        VisitWebpageTool(),
+        suggest_menu,
+        catering_service_tool,
+        SuperheroPartyThemeTool(),
+	FinalAnswerTool()
+    ], 
+    model=InferenceClientModel(),
+    max_steps=10,
+    verbosity_level=2
+)
+
+agent.run("Give me the best playlist for a party at the Wayne's mansion. The party idea is a 'villain masquerade' theme")
+```
+
+Như bạn có thể thấy, chúng ta đã tạo một `CodeAgent` với một số công cụ giúp nâng cao chức năng của agent, biến nó thành người lên kế hoạch tiệc tùng tối thượng sẵn sàng chia sẻ với cộng đồng! 🎉
+
+Bây giờ, đến lượt bạn: hãy xây dựng agent của riêng bạn và chia sẻ nó với cộng đồng bằng kiến thức chúng ta vừa học! 🕵️‍♂️💡
+
+> [!TIP]
+> Nếu bạn muốn chia sẻ dự án agent của mình, hãy tạo một space và gắn thẻ <a href="https://huggingface.co/agents-course">agents-course</a> trên Hugging Face Hub. Chúng mình rất muốn xem những gì bạn đã tạo ra!
+
+### Kiểm tra Agent Chuẩn bị Tiệc của Chúng ta với OpenTelemetry và Langfuse 📡
+
+Khi Alfred tinh chỉnh Agent Chuẩn bị Tiệc, anh ấy bắt đầu mệt mỏi với việc gỡ lỗi các lần chạy của nó. Về bản chất, các Agent không thể đoán trước và khó kiểm tra. Nhưng vì anh ấy đặt mục tiêu xây dựng Agent Chuẩn bị Tiệc tối thượng và triển khai nó trong thực tế, anh ấy cần khả năng truy xuất nguồn gốc (traceability) mạnh mẽ để theo dõi và phân tích trong tương lai.  
+
+Một lần nữa, `smolagents` lại đến giải cứu! Nó chấp nhận tiêu chuẩn [OpenTelemetry](https://opentelemetry.io/) để cài đặt công cụ (instrumenting) cho các lần chạy agent, cho phép kiểm tra và ghi log liền mạch. Với sự trợ giúp của [Langfuse](https://langfuse.com/) và `SmolagentsInstrumentor`, Alfred có thể dễ dàng theo dõi và phân tích hành vi của agent của mình.  
+
+Thiết lập nó rất đơn giản!  
+
+Đầu tiên, chúng ta cần cài đặt các phụ thuộc cần thiết:  
+
+```bash
+pip install opentelemetry-sdk opentelemetry-exporter-otlp openinference-instrumentation-smolagents langfuse
+```
+
+Tiếp theo, Alfred đã tạo một tài khoản trên Langfuse và có sẵn các khóa API của mình. Nếu bạn chưa làm như vậy, bạn có thể đăng ký Langfuse Cloud [tại đây](https://cloud.langfuse.com/) hoặc khám phá các [lựa chọn thay thế](https://huggingface.co/docs/smolagents/tutorials/inspect_runs).  
+
+Khi bạn có các khóa API của mình, chúng cần được cấu hình đúng cách như sau:
+
+```python
+import os
+
+# Get keys for your project from the project settings page: https://cloud.langfuse.com
+os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..." 
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..." 
+os.environ["LANGFUSE_HOST"] = "https://cloud.langfuse.com" # 🇪🇺 EU region
+# os.environ["LANGFUSE_HOST"] = "https://us.cloud.langfuse.com" # 🇺🇸 US region
+```
+
+Với các biến môi trường đã được thiết lập, bây giờ chúng ta có thể khởi tạo client Langfuse. get_client() khởi tạo client Langfuse sử dụng thông tin xác thực được cung cấp trong các biến môi trường.
+
+```python
+from langfuse import get_client
+ 
+langfuse = get_client()
+ 
+# Verify connection
+if langfuse.auth_check():
+    print("Langfuse client is authenticated and ready!")
+else:
+    print("Authentication failed. Please check your credentials and host.")
+```
+
+Cuối cùng, Alfred đã sẵn sàng để khởi tạo `SmolagentsInstrumentor` và bắt đầu theo dõi hiệu suất agent của mình.  
+
+```python
+from openinference.instrumentation.smolagents import SmolagentsInstrumentor
+
+SmolagentsInstrumentor().instrument()
+```
+
+Alfred hiện đã được kết nối 🔌! Các lần chạy từ `smolagents` đang được ghi log trong Langfuse, cho anh ấy khả năng hiển thị đầy đủ về hành vi của agent. Với thiết lập này, anh ấy sẵn sàng xem lại các lần chạy trước đó và tinh chỉnh Agent Chuẩn bị Tiệc của mình hơn nữa. 
+
+> [!TIP]
+> Để tìm hiểu thêm về cách theo dõi (tracing) các agent của bạn và sử dụng dữ liệu đã thu thập để đánh giá hiệu suất của chúng, hãy xem <a href="https://huggingface.co/learn/agents-course/bonus-unit2/introduction">Chương bổ trợ 2</a>.
+
+```python
+from smolagents import CodeAgent, InferenceClientModel
+
+agent = CodeAgent(tools=[], model=InferenceClientModel())
+alfred_agent = agent.from_hub('sergiopaniego/AlfredAgent', trust_remote_code=True)
+alfred_agent.run("Give me the best playlist for a party at Wayne's mansion. The party idea is a 'villain masquerade' theme")  
+```
+
+Alfred bây giờ có thể truy cập các nhật ký này [tại đây](https://cloud.langfuse.com/project/cm7bq0abj025rad078ak3luwi/traces/995fc019255528e4f48cf6770b0ce27b?timestamp=2025-02-19T10%3A28%3A36.929Z) để xem xét và phân tích chúng.  
+
+> [!TIP]
+> Thực ra, một lỗi nhỏ đã xảy ra trong quá trình thực thi. Bạn có thể phát hiện ra nó trong nhật ký không? Hãy thử theo dõi cách agent xử lý nó và vẫn trả về một câu trả lời hợp lệ. <a href="https://cloud.langfuse.com/project/cm7bq0abj025rad078ak3luwi/traces/995fc019255528e4f48cf6770b0ce27b?timestamp=2025-02-19T10%3A28%3A36.929Z&observation=80ca57ace4f69b52">Đây</a> là liên kết trực tiếp đến lỗi nếu bạn muốn xác minh câu trả lời của mình. Tất nhiên lỗi đã được sửa trong thời gian chờ đợi, chi tiết hơn có thể được tìm thấy trong <a href="https://github.com/huggingface/smolagents/issues/838">issue</a> này.
+
+Trong khi đó, [danh sách phát được đề xuất](https://open.spotify.com/playlist/0gZMMHjuxMrrybQ7wTMTpw) thiết lập bầu không khí hoàn hảo cho việc chuẩn bị bữa tiệc. Tuyệt phải không? 🎶  
+
+---
+
+Bây giờ chúng ta đã tạo Code Agent đầu tiên của mình, hãy **học cách chúng ta có thể tạo Tool Calling Agents**, loại agent thứ hai có sẵn trong `smolagents`.
+
+## Tài nguyên
+
+- [Blog smolagents](https://huggingface.co/blog/smolagents) - Giới thiệu về smolagents và các tương tác mã
+- [smolagents: Xây dựng Agent Tốt](https://huggingface.co/docs/smolagents/tutorials/building_good_agents) - Các phương pháp hay nhất cho các agent đáng tin cậy
+- [Xây dựng Agent Hiệu quả - Anthropic](https://www.anthropic.com/research/building-effective-agents) - Các nguyên tắc thiết kế agent
+- [Chia sẻ các lần chạy với OpenTelemetry](https://huggingface.co/docs/smolagents/tutorials/inspect_runs) - Chi tiết về cách thiết lập OpenTelemetry để theo dõi các agent của bạn.

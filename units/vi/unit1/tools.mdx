@@ -281,6 +281,19 @@ Mô tả này được **đưa vào** system prompt. Xem ví dụ ban đầu sau
 
 Trong phần [Actions](actions), ta sẽ học cách Agent **Gọi** Tool vừa tạo.
 
+### Model Context Protocol (MCP): giao diện công cụ thống nhất
+
+Model Context Protocol (MCP) là một **giao thức mở** chuẩn hóa cách các ứng dụng **cung cấp công cụ cho LLM**.
+MCP cung cấp:
+
+- Một danh sách ngày càng tăng các tích hợp được xây dựng sẵn mà LLM của bạn có thể cắm trực tiếp vào
+- Tính linh hoạt để chuyển đổi giữa các nhà cung cấp LLM và các nhà cung cấp khác
+- Các phương pháp hay nhất (Best practices) để bảo mật dữ liệu của bạn trong cơ sở hạ tầng của bạn
+
+Điều này có nghĩa là **bất kỳ framework nào triển khai MCP đều có thể tận dụng các công cụ được định nghĩa trong giao thức**, loại bỏ nhu cầu phải triển khai lại cùng một giao diện công cụ cho mỗi framework.
+
+Nếu bạn muốn tìm hiểu sâu hơn về MCP, bạn có thể xem [Khóa học MCP miễn phí](https://huggingface.co/learn/mcp-course/) của chúng mình.
+
 ---
 
 Tools đóng vai trò quan trọng trong việc nâng cao năng lực của AI agents.

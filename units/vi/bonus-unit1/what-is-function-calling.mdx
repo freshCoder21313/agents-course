@@ -12,9 +12,9 @@ Còn với function-calling, **Agent được fine-tuning (tinh chỉnh) để s
 
 Ở chương 1, ta đã tìm hiểu workflow tổng quan của Agent. Khi người dùng cung cấp Tools và đưa ra truy vấn, model sẽ lặp qua các bước:
 
-1. *Suy nghĩ*: Xác định hành động cần thực hiện để đạt mục tiêu
-2. *Hành động*: Định dạng hành động với tham số chính xác và dừng generation
-3. *Quan sát*: Nhận kết quả từ việc thực thi
+1. *Suy nghĩ (Think)*: Xác định hành động cần thực hiện để đạt mục tiêu
+2. *Hành động (Act)*: Định dạng hành động với tham số chính xác và dừng generation
+3. *Quan sát (Observe)*: Nhận kết quả từ việc thực thi
 
 Trong hội thoại thông thường qua API, cuộc trò chuyện sẽ luân phiên giữa user và assistant:
 
@@ -26,7 +26,8 @@ conversation = [
 ]
 ```
 
-Function-calling mang đến **vai trò mới trong hội thoại**:
+Function-calling mang đến **vai trò mới trong hội thoại**!.
+
 1. Vai trò mới cho **Hành động**
 2. Vai trò mới cho **Quan sát**
 

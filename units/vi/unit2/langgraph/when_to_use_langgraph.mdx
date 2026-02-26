@@ -1,0 +1,68 @@
+# `LangGraph` là gì? [[what-is-langgraph]]
+
+`LangGraph` là một framework được phát triển bởi [LangChain](https://www.langchain.com/) **để quản lý luồng điều khiển của các ứng dụng tích hợp LLM**.
+
+## `LangGraph` có khác với `LangChain` không?
+
+LangChain cung cấp một giao diện tiêu chuẩn để tương tác với các mô hình và các thành phần khác, hữu ích cho việc truy xuất, các cuộc gọi LLM và các cuộc gọi công cụ.
+Các lớp từ LangChain có thể được sử dụng trong LangGraph, nhưng không BẮT BUỘC phải được sử dụng.
+
+Các gói này là khác nhau và có thể được sử dụng độc lập, nhưng cuối cùng, tất cả các tài nguyên bạn tìm thấy trực tuyến sẽ sử dụng cả hai gói song song với nhau.
+
+## Khi nào tôi nên sử dụng `LangGraph`?
+### Kiểm soát (Control) vs Tự do (Freedom)
+
+Khi thiết kế các ứng dụng AI, bạn phải đối mặt với một sự đánh đổi cơ bản giữa **kiểm soát** và **tự do**:
+
+- **Tự do** cho phép LLM của bạn có nhiều không gian hơn để sáng tạo và giải quyết các vấn đề bất ngờ.
+- **Kiểm soát** cho phép bạn đảm bảo hành vi có thể dự đoán được và duy trì các rào chắn (guardrails).
+
+Code Agents, giống như những agent bạn có thể gặp trong *smolagents*, rất tự do. Chúng có thể gọi nhiều công cụ trong một bước hành động duy nhất, tạo các công cụ của riêng chúng, v.v. Tuy nhiên, hành vi này có thể khiến chúng ít có thể dự đoán và ít có thể kiểm soát hơn so với một Agent thông thường làm việc với JSON!
+
+`LangGraph` nằm ở đầu bên kia của phổ (spectrum), nó tỏa sáng khi bạn cần **"Kiểm soát"** việc thực thi agent của mình.
+
+LangGraph đặc biệt có giá trị khi bạn cần **Kiểm soát các ứng dụng của mình**. Nó cung cấp cho bạn các công cụ để xây dựng một ứng dụng tuân theo một quy trình có thể dự đoán được trong khi vẫn tận dụng sức mạnh của LLM.
+
+Nói một cách đơn giản, nếu ứng dụng của bạn bao gồm một loạt các bước cần được điều phối theo một cách cụ thể, với các quyết định được đưa ra tại mỗi điểm giao nhau, **LangGraph cung cấp cấu trúc bạn cần**.
+
+Ví dụ, giả sử chúng ta muốn xây dựng một trợ lý LLM có thể trả lời một số câu hỏi trên một số tài liệu.
+
+Vì LLM hiểu văn bản tốt nhất, trước khi có thể trả lời câu hỏi, bạn sẽ cần chuyển đổi các phương thức phức tạp khác (biểu đồ, bảng) thành văn bản. Tuy nhiên, lựa chọn đó phụ thuộc vào loại tài liệu bạn có!
+
+Đây là một nhánh (branching) mà tôi đã chọn để biểu diễn như sau:
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/LangGraph/flow.png" alt="Control flow"/>
+
+> 💡 **Mẹo:** Phần bên trái không phải là một agent, vì ở đây không liên quan đến cuộc gọi công cụ nào. nhưng phần bên phải sẽ cần viết một số mã để truy vấn xls (chuyển đổi sang pandas và thao tác nó).
+
+Trong khi nhánh này là tất định (deterministic), bạn cũng có thể thiết kế các nhánh có điều kiện dựa trên đầu ra của một LLM làm cho chúng không tất định.
+
+Các kịch bản chính mà LangGraph vượt trội bao gồm:
+
+- **Các quy trình suy luận đa bước** cần kiểm soát rõ ràng luồng
+- **Các ứng dụng yêu cầu duy trì trạng thái** giữa các bước
+- **Các hệ thống kết hợp logic tất định với khả năng AI**
+- **Các quy trình làm việc cần sự can thiệp của con người (human-in-the-loop)**
+- **Kiến trúc agent phức tạp** với nhiều thành phần làm việc cùng nhau
+
+Về bản chất, bất cứ khi nào có thể, **với tư cách là một con người**, hãy thiết kế một luồng hành động dựa trên đầu ra của từng hành động và quyết định những gì sẽ thực thi tiếp theo cho phù hợp. Trong trường hợp này, LangGraph là framework chính xác cho bạn!
+
+Theo ý kiến của tôi, `LangGraph` là agent framework sẵn sàng cho sản xuất nhất trên thị trường.
+
+## LangGraph hoạt động như thế nào?
+
+Về cốt lõi, `LangGraph` sử dụng cấu trúc đồ thị có hướng (directed graph) để định nghĩa luồng ứng dụng của bạn:
+
+- **Nodes (Nút)** đại diện cho các bước xử lý riêng lẻ (như gọi một LLM, sử dụng một công cụ, hoặc đưa ra quyết định).
+- **Edges (Cạnh)** định nghĩa các chuyển đổi có thể giữa các bước.
+- **State (Trạng thái)** được người dùng định nghĩa, duy trì và chuyển giữa các nút trong quá trình thực thi. Khi quyết định nút nào sẽ nhắm mục tiêu tiếp theo, đây là trạng thái hiện tại mà chúng ta xem xét.
+
+Chúng ta sẽ khám phá các khối cơ bản đó nhiều hơn trong chương tiếp theo!
+
+## Nó khác với python thông thường như thế nào? Tại sao tôi cần LangGraph?
+
+Bạn có thể tự hỏi: "Tôi có thể chỉ cần viết mã Python thông thường với các câu lệnh if-else để xử lý tất cả các luồng này, đúng không?"
+
+Mặc dù về mặt kỹ thuật là đúng, LangGraph cung cấp **một số lợi thế** so với Python thuần túy để xây dựng các hệ thống phức tạp. Bạn có thể xây dựng cùng một ứng dụng mà không cần LangGraph, nhưng nó xây dựng các công cụ và lớp trừu tượng dễ dàng hơn cho bạn.
+
+Nó bao gồm các trạng thái (states), trực quan hóa (visualization), ghi nhật ký (logging/traces), tích hợp sẵn human-in-the-loop, và nhiều hơn nữa.

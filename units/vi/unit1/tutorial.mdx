@@ -39,6 +39,14 @@ Thú vị quá phải không?
 Duplicate Space nghĩa là **tạo bản copy local trên profile của bạn**:
 <img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit1/duplicate-space.gif" alt="Duplicate"/>
 
+Sau khi duplicate Space, bạn sẽ cần thêm Hugging Face API token của mình để agent có thể truy cập model API:
+
+1. Đầu tiên, lấy Hugging Face token từ [https://hf.co/settings/tokens](https://hf.co/settings/tokens) với quyền inference, nếu bạn chưa có
+2. Đi đến Space bạn đã duplicate và nhấp vào tab **Settings**
+3. Cuộn xuống phần **Variables and Secrets** và nhấp vào **New Secret**
+4. Tạo một secret với tên `HF_TOKEN` và dán token của bạn làm giá trị
+5. Nhấp **Save** để lưu token của bạn một cách an toàn
+
 Xuyên suốt Bài học này, file duy nhất bạn cần sửa là **"app.py"** (hiện đang chưa hoàn thiện). Bạn có thể xem [bản gốc trong template](https://huggingface.co/spaces/agents-course/First_agent_template/blob/main/app.py). Để tìm bản của bạn, vào bản copy Space, click tab `Files` rồi chọn `app.py` trong danh sách.
 
 Cùng phân tích code nhé:
@@ -112,6 +120,9 @@ model = InferenceClientModel(
     custom_role_conversions=None,
 )
 
+# Import tool từ Hub
+image_generation_tool = load_tool("agents-course/text-to-image", trust_remote_code=True)
+
 with open("prompts.yaml", 'r') as stream:
     prompt_templates = yaml.safe_load(stream)
     
@@ -138,6 +149,14 @@ Chúng mình sẽ đưa thêm ví dụ chi tiết khi giới thiệu framework �
 Ví dụ bạn có thể dùng `DuckDuckGoSearchTool` đã được import ở dòng đầu, hoặc xem qua `image_generation_tool` được load từ Hub ở phần sau.
 
 **Thêm tools sẽ mở rộng khả năng cho agent** - hãy sáng tạo nhé!
+
+### The System Prompt (System Prompt)
+
+System prompt của agent được lưu trữ trong một tệp `prompts.yaml` riêng biệt. Tệp này chứa các hướng dẫn xác định trước hướng dẫn hành vi của agent.
+
+Lưu trữ prompt trong tệp YAML cho phép dễ dàng tùy chỉnh và tái sử dụng trên các agent hoặc trường hợp sử dụng khác nhau.
+
+Bạn có thể kiểm tra [cấu trúc tệp của Space](https://huggingface.co/spaces/agents-course/First_agent_template/tree/main) để xem tệp `prompts.yaml` nằm ở đâu và nó được tổ chức như thế nào trong dự án.
 
 Toàn bộ "app.py": 
 
@@ -180,10 +199,10 @@ def get_current_time_in_timezone(timezone: str) -> str:
 
 final_answer = FinalAnswerTool()
 model = InferenceClientModel(
-max_tokens=2096,
-temperature=0.5,
-model_id='Qwen/Qwen2.5-Coder-32B-Instruct',
-custom_role_conversions=None,
+    max_tokens=2096,
+    temperature=0.5,
+    model_id='Qwen/Qwen2.5-Coder-32B-Instruct',
+    custom_role_conversions=None,
 )
 
 

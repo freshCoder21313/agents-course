@@ -1,0 +1,132 @@
+# Bài kiểm tra: Đánh giá AI Agent
+
+Hãy cùng đánh giá mức độ hiểu biết của bạn về các khái niệm theo dõi (tracing) và đánh giá (evaluation) Agent được đề cập trong chương bổ trợ này.
+
+Bài kiểm tra này là tùy chọn và không chấm điểm.
+
+### Q1: Khả năng quan sát trong AI Agent chủ yếu đề cập đến điều gì?
+Câu nào mô tả chính xác mục đích của khả năng quan sát đối với AI Agent?
+
+<Question
+choices={[ 
+  {
+    text: "Nó bao gồm việc theo dõi các hoạt động bên trong thông qua log, số liệu và spans để hiểu hành vi của Agent.",
+    explain: "Chính xác! Khả năng quan sát có nghĩa là sử dụng log, số liệu và spans để làm sáng tỏ các hoạt động bên trong của Agent.",
+    correct: true
+  },
+  {
+    text: "Nó chỉ tập trung vào việc giảm chi phí tài chính khi chạy Agent.",
+    explain: "Khả năng quan sát bao gồm chi phí nhưng không giới hạn ở đó."
+  },
+  {
+    text: "Nó chỉ đề cập đến vẻ bề ngoài và giao diện người dùng (UI) của Agent.",
+    explain: "Khả năng quan sát là về các quy trình bên trong, không phải UI."
+  },
+  {
+    text: "Nó chỉ quan tâm đến phong cách code và tính thẩm mỹ của code.",
+    explain: "Phong cách code không liên quan đến khả năng quan sát trong bối cảnh này."
+  }
+]}
+/>
+
+### Q2: Điều nào sau đây KHÔNG phải là một số liệu phổ biến được theo dõi trong khả năng quan sát Agent?
+Chọn số liệu thường không nằm trong phạm vi khả năng quan sát.
+
+<Question
+choices={[ 
+  {
+    text: "Độ trễ (Latency)",
+    explain: "Độ trễ thường được theo dõi để đánh giá khả năng phản hồi của Agent."
+  },
+  {
+    text: "Chi phí trên mỗi lần chạy Agent",
+    explain: "Theo dõi chi phí là một khía cạnh chính của khả năng quan sát."
+  },
+  {
+    text: "Phản hồi và Xếp hạng của người dùng",
+    explain: "Phản hồi của người dùng rất quan trọng để đánh giá hiệu suất của Agent."
+  },
+  {
+    text: "Số dòng code của Agent",
+    explain: "Số lượng dòng code không phải là một số liệu quan sát điển hình.",
+    correct: true
+  }
+]}
+/>
+
+### Q3: Điều gì mô tả tốt nhất về đánh giá offline của một AI Agent?
+Xác định câu nắm bắt chính xác bản chất của đánh giá offline.
+
+<Question
+choices={[ 
+  {
+    text: "Đánh giá Agent sử dụng các tương tác người dùng thực trong môi trường trực tiếp.",
+    explain: "Điều này mô tả đánh giá online thay vì offline."
+  },
+  {
+    text: "Đánh giá hiệu suất Agent sử dụng các tập dữ liệu được tuyển chọn với kết quả gốc (ground truth) đã biết.",
+    explain: "Chính xác! Đánh giá offline sử dụng các tập dữ liệu thử nghiệm để đo lường hiệu suất so với các câu trả lời đã biết.",
+    correct: true
+  },
+  {
+    text: "Theo dõi logs nội bộ của Agent trong thời gian thực.",
+    explain: "Điều này liên quan nhiều hơn đến khả năng quan sát thay vì đánh giá."
+  },
+  {
+    text: "Chạy Agent mà không có bất kỳ số liệu đánh giá nào.",
+    explain: "Cách tiếp cận này không cung cấp thông tin chi tiết có ý nghĩa."
+  }
+]}
+/>
+
+### Q4: Ưu điểm nào mà đánh giá online của Agent mang lại?
+Chọn câu phản ánh tốt nhất lợi ích của đánh giá online.
+
+<Question
+choices={[ 
+  {
+    text: "Nó cung cấp các kịch bản thử nghiệm được kiểm soát sử dụng các tập dữ liệu được xác định trước.",
+    explain: "Thử nghiệm được kiểm soát là lợi ích của đánh giá offline, không phải online."
+  },
+  {
+    text: "Nó ghi lại các tương tác người dùng trực tiếp và dữ liệu hiệu suất trong thế giới thực.",
+    explain: "Chính xác! Đánh giá online cung cấp thông tin chi tiết bằng cách theo dõi Agent trong bối cảnh trực tiếp.",
+    correct: true
+  },
+  {
+    text: "Nó loại bỏ nhu cầu về bất kỳ thử nghiệm offline và benchmarks nào.",
+    explain: "Cả đánh giá offline và online đều quan trọng và bổ sung cho nhau."
+  },
+  {
+    text: "Nó chỉ tập trung vào việc giảm chi phí tính toán của Agent.",
+    explain: "Theo dõi chi phí là một phần của khả năng quan sát, không phải là lợi ích chính của đánh giá online."
+  }
+]}
+/>
+
+### Q5: OpenTelemetry đóng vai trò gì trong khả năng quan sát và đánh giá AI Agent?
+Câu nào mô tả tốt nhất vai trò của OpenTelemetry trong việc theo dõi AI Agent?
+
+<Question
+choices={[ 
+  {
+    text: "Nó cung cấp một khung chuẩn hóa để cài đặt công cụ cho code, cho phép thu thập traces, số liệu và logs để quan sát.",
+    explain: "Chính xác! OpenTelemetry chuẩn hóa việc cài đặt công cụ cho dữ liệu đo lường từ xa (telemetry), điều này rất quan trọng để theo dõi và chẩn đoán hành vi của Agent.",
+    correct: true
+  },
+  {
+    text: "Nó đóng vai trò thay thế cho việc gỡ lỗi thủ công bằng cách tự động sửa các vấn đề về code.",
+    explain: "Không chính xác. OpenTelemetry được sử dụng để thu thập dữ liệu đo lường từ xa, không phải để gỡ lỗi code."
+  },
+  {
+    text: "Nó chủ yếu phục vụ như một cơ sở dữ liệu để lưu trữ logs lịch sử mà không có khả năng thời gian thực.",
+    explain: "Không chính xác. OpenTelemetry tập trung vào thu thập dữ liệu đo lường từ xa theo thời gian thực và xuất dữ liệu sang các công cụ phân tích."
+  },
+  {
+    text: "Nó được sử dụng để tối ưu hóa hiệu suất tính toán của AI Agent bằng cách tự động tinh chỉnh các tham số model.",
+    explain: "Không chính xác. OpenTelemetry tập trung vào khả năng quan sát thay vì tinh chỉnh hiệu suất."
+  }
+]}
+/>
+
+Chúc mừng bạn đã hoàn thành bài kiểm tra này! 🎉 Nếu bạn bỏ lỡ bất kỳ câu hỏi nào, hãy cân nhắc xem lại nội dung của chương bổ trợ này để hiểu sâu hơn. Nếu bạn làm tốt, bạn đã sẵn sàng khám phá các chủ đề nâng cao hơn về khả năng quan sát và đánh giá Agent!

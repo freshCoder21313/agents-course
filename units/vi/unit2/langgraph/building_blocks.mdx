@@ -1,0 +1,126 @@
+# Các khối xây dựng của LangGraph
+
+Để xây dựng các ứng dụng với LangGraph, bạn cần hiểu các thành phần cốt lõi của nó. Hãy khám phá các khối xây dựng cơ bản tạo nên một ứng dụng LangGraph.
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/LangGraph/Building_blocks.png" alt="Building Blocks" width="70%"/>
+
+Một ứng dụng trong LangGraph bắt đầu từ một **entrypoint** (điểm vào), và tùy thuộc vào quá trình thực thi, luồng có thể đi đến hàm này hoặc hàm khác cho đến khi nó đạt đến END (kết thúc).
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/LangGraph/application.png" alt="Application"/>
+
+## 1. State (Trạng thái)
+
+**State** là khái niệm trung tâm trong LangGraph. Nó đại diện cho tất cả thông tin luân chuyển qua ứng dụng của bạn.
+
+```python
+from typing_extensions import TypedDict
+
+class State(TypedDict):
+    graph_state: str
+```
+
+Trạng thái được **người dùng xác định**, do đó các trường nên được tạo cẩn thận để chứa tất cả dữ liệu cần thiết cho quá trình ra quyết định!
+
+> 💡 **Mẹo:** Hãy suy nghĩ cẩn thận về những thông tin mà ứng dụng của bạn cần theo dõi giữa các bước.
+
+## 2. Nodes (Nút)
+
+**Nodes** là các hàm python. Mỗi nút:
+- Nhận trạng thái làm đầu vào
+- Thực hiện một số hoạt động
+- Trả về các cập nhật cho trạng thái
+
+```python
+def node_1(state):
+    print("---Node 1---")
+    return {"graph_state": state['graph_state'] +" I am"}
+
+def node_2(state):
+    print("---Node 2---")
+    return {"graph_state": state['graph_state'] +" happy!"}
+
+def node_3(state):
+    print("---Node 3---")
+    return {"graph_state": state['graph_state'] +" sad!"}
+```
+
+Ví dụ, các Nút có thể chứa:
+- **LLM calls**: Tạo văn bản hoặc đưa ra quyết định
+- **Tool calls**: Tương tác với các hệ thống bên ngoài
+- **Conditional logic**: Xác định các bước tiếp theo
+- **Human intervention**: Nhận đầu vào từ người dùng
+
+> 💡 **Thông tin:** Một số nút cần thiết cho toàn bộ quy trình làm việc như START và END tồn tại trực tiếp từ LangGraph.
+
+## 3. Edges (Cạnh)
+
+**Edges** kết nối các nút và xác định các đường dẫn có thể thông qua đồ thị của bạn:
+
+```python
+import random
+from typing import Literal
+
+def decide_mood(state) -> Literal["node_2", "node_3"]:
+    
+    # Thường thì, chúng ta sẽ sử dụng trạng thái để quyết định nút tiếp theo cần truy cập
+    user_input = state['graph_state'] 
+    
+    # Ở đây, hãy chia 50 / 50 giữa các nút 2, 3
+    if random.random() < 0.5:
+
+        # 50% thời gian, chúng ta trả về Node 2
+        return "node_2"
+    
+    # 50% thời gian, chúng ta trả về Node 3
+    return "node_3"
+```
+
+Các cạnh có thể là:
+- **Direct (Trực tiếp)**: Luôn đi từ nút A đến nút B
+- **Conditional (Có điều kiện)**: Chọn nút tiếp theo dựa trên trạng thái hiện tại
+
+## 4. StateGraph
+
+**StateGraph** là container chứa toàn bộ quy trình làm việc agent của bạn:
+
+```python
+from IPython.display import Image, display
+from langgraph.graph import StateGraph, START, END
+
+# Xây dựng đồ thị
+builder = StateGraph(State)
+builder.add_node("node_1", node_1)
+builder.add_node("node_2", node_2)
+builder.add_node("node_3", node_3)
+
+# Logic
+builder.add_edge(START, "node_1")
+builder.add_conditional_edges("node_1", decide_mood)
+builder.add_edge("node_2", END)
+builder.add_edge("node_3", END)
+
+# Thêm
+graph = builder.compile()
+```
+
+Sau đó có thể được trực quan hóa!
+```python
+# Xem
+display(Image(graph.get_graph().draw_mermaid_png()))
+```
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/LangGraph/basic_graph.jpeg" alt="Graph Visualization"/>
+
+Nhưng quan trọng nhất là, được gọi (invoked):
+```python
+graph.invoke({"graph_state" : "Hi, this is Lance."})
+```
+đầu ra :
+```
+---Node 1---
+---Node 3---
+{'graph_state': 'Hi, this is Lance. I am sad!'}
+```
+
+## Tiếp theo là gì?
+
+Trong phần tiếp theo, chúng ta sẽ đưa các khái niệm này vào thực tế bằng cách xây dựng đồ thị đầu tiên của mình. Đồ thị này cho phép Alfred nhận email của bạn, phân loại chúng và tạo câu trả lời sơ bộ nếu chúng là thư thật.

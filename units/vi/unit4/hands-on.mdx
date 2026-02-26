@@ -1,0 +1,52 @@
+# Thực hành
+
+Bây giờ bạn đã sẵn sàng đi sâu hơn vào việc tạo ra agent cuối cùng của mình, hãy xem làm thế nào bạn có thể gửi nó để xem xét.
+
+## Tập dữ liệu
+
+Tập dữ liệu được sử dụng trong bảng xếp hạng này bao gồm 20 câu hỏi được trích xuất từ các câu hỏi cấp độ 1 của tập **validation** từ GAIA.
+
+Các câu hỏi được chọn đã được lọc dựa trên số lượng công cụ và các bước cần thiết để trả lời câu hỏi.
+
+Dựa trên cái nhìn hiện tại về GAIA benchmark, chúng mình nghĩ rằng việc để bạn cố gắng nhắm tới 30% trên câu hỏi cấp độ 1 là một bài kiểm tra công bằng.
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit4/leaderboard%20GAIA%2024%3A04%3A2025.png" alt="GAIA current status!" />
+
+## Quy trình
+
+Bây giờ câu hỏi lớn trong đầu bạn có lẽ là: "Làm thế nào để tôi bắt đầu gửi bài?"
+
+Đối với Chương này, chúng mình đã tạo một API cho phép bạn lấy các câu hỏi và gửi câu trả lời của bạn để chấm điểm.
+Dưới đây là tóm tắt các routes (xem [tài liệu trực tiếp](https://agents-course-unit4-scoring.hf.space/docs) để biết chi tiết tương tác):
+
+* **`GET /questions`**: Lấy danh sách đầy đủ các câu hỏi đánh giá đã lọc.
+* **`GET /random-question`**: Lấy một câu hỏi ngẫu nhiên từ danh sách.
+* **`GET /files/{task_id}`**: Tải xuống một tệp cụ thể liên quan đến ID tác vụ nhất định.
+* **`POST /submit`**: Gửi câu trả lời của agent, tính điểm và cập nhật bảng xếp hạng.
+
+Hàm submit sẽ so sánh câu trả lời với kết quả gốc (ground truth) theo cách **KHỚP CHÍNH XÁC (EXACT MATCH)**, vì vậy hãy prompt thật tốt! Nhóm GAIA đã chia sẻ một ví dụ prompting cho agent của bạn [tại đây](https://huggingface.co/spaces/gaia-benchmark/leaderboard) (để phục vụ cho khóa học này, hãy đảm bảo bạn không bao gồm văn bản "FINAL ANSWER" trong bài nộp của mình, chỉ cần làm cho agent của bạn trả lời câu trả lời và không gì khác).
+
+🎨 **Biến Template thành của riêng bạn!**
+
+Để minh họa quá trình tương tác với API, chúng mình đã bao gồm một [mẫu cơ bản](https://huggingface.co/spaces/agents-course/Final_Assignment_Template) làm điểm khởi đầu.
+
+Hãy thoải mái—và **tích cực khuyến khích**—thay đổi, thêm vào hoặc cấu trúc lại hoàn toàn nó! Sửa đổi nó theo bất kỳ cách nào phù hợp nhất với cách tiếp cận và sự sáng tạo của bạn.
+
+Để gửi bài, các template này tính toán 3 thứ cần thiết bởi API:
+
+* **Username:** Tên người dùng Hugging Face của bạn (ở đây lấy được thông qua đăng nhập Gradio), được sử dụng để xác định bài nộp của bạn.
+* **Code Link (`agent_code`):** URL liên kết đến mã Hugging Face Space của bạn (`.../tree/main`) cho mục đích xác minh, vì vậy hãy giữ space của bạn ở chế độ công khai.
+* **Answers (`answers`):** Danh sách các phản hồi (`{"task_id": ..., "submitted_answer": ...}`) được tạo bởi Agent của bạn để chấm điểm.
+
+Vì vậy, chúng mình khuyến khích bạn bắt đầu bằng cách nhân bản (duplicating) [mẫu này](https://huggingface.co/spaces/agents-course/Final_Assignment_Template) trên hồ sơ huggingface của riêng bạn.
+
+🏆 Kiểm tra bảng xếp hạng [tại đây](https://huggingface.co/spaces/agents-course/Students_leaderboard)
+
+*Một lưu ý thân thiện: Bảng xếp hạng này dành cho vui vẻ! Chúng mình biết có thể gửi điểm mà không cần xác minh đầy đủ. Nếu chúng mình thấy quá nhiều điểm số cao được đăng mà không có liên kết công khai để chứng minh, chúng mình có thể cần xem xét, điều chỉnh hoặc xóa một số mục để giữ cho bảng xếp hạng hữu ích.*
+Bảng xếp hạng sẽ hiển thị liên kết đến mã nguồn space của bạn, vì bảng xếp hạng này chỉ dành cho học viên, vui lòng giữ space của bạn ở chế độ công khai nếu bạn đạt được điểm số mà bạn tự hào.
+<iframe
+	src="https://agents-course-students-leaderboard.hf.space"
+	frameborder="0"
+	width="850"
+	height="450"
+></iframe>

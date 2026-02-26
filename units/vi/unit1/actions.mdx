@@ -82,6 +82,10 @@ Cách này có nhiều ưu điểm:
 - **Dễ debug:** Với cú pháp lập trình xác định, lỗi code thường dễ phát hiện và sửa hơn.
 - **Tích hợp trực tiếp:** Code Agent tích hợp trực tiếp với thư viện/API bên ngoài, cho phép thao tác phức tạp như xử lý data hay ra quyết định thời gian thực.
 
+Bạn phải nhớ rằng việc thực thi code do LLM tạo ra có thể gây ra rủi ro bảo mật, từ tiêm nhiễm prompt (prompt injection) đến thực thi code độc hại.
+Đó là lý do tại sao nên sử dụng các AI agent framework như `smolagents` tích hợp các biện pháp bảo vệ mặc định.
+Nếu bạn muốn biết thêm về các rủi ro và cách giảm thiểu chúng, [vui lòng xem phần dành riêng này](https://huggingface.co/docs/smolagents/tutorials/secure_code_execution).
+
 Ví dụ: Code Agent được giao nhiệm vụ lấy thông tin thời tiết có thể tạo đoạn Python sau:
 
 ```python

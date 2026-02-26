@@ -1,0 +1,118 @@
+# Kiểm tra Hiểu biết của Bạn về LangGraph
+
+Hãy kiểm tra sự hiểu biết của bạn về `LangGraph` với một bài kiểm tra nhanh! Điều này sẽ giúp củng cố các khái niệm chính mà chúng ta đã đề cập cho đến nay.
+
+Đây là một bài kiểm tra tùy chọn và không được chấm điểm.
+
+### Q1: Mục đích chính của LangGraph là gì?
+Câu nào mô tả tốt nhất những gì LangGraph được thiết kế để làm?
+
+<Question
+choices={[
+  {
+    text: "Một framework để xây dựng các luồng điều khiển (control flows) cho các ứng dụng chứa LLM",
+    explain: "LangGraph được thiết kế đặc biệt để giúp xây dựng và quản lý luồng điều khiển của các ứng dụng sử dụng LLM.",
+    correct: true
+  },
+  {
+    text: "Một thư viện cung cấp các giao diện để tương tác với các mô hình LLM khác nhau",
+    explain: "Điều này mô tả tốt hơn vai trò của LangChain, nơi cung cấp các giao diện tiêu chuẩn cho tương tác mô hình. LangGraph tập trung vào luồng điều khiển.",
+  },
+  {
+    text: "Một thư viện Agent cho việc gọi công cụ",
+    explain: "Mặc dù LangGraph hoạt động với các agent, mục đích chính của LangGraph là 'Điều phối' (Orchestration).",
+  }
+]}
+/>
+
+---
+
+### Q2: Trong bối cảnh đánh đổi giữa "Kiểm soát (Control) vs Tự do (Freedom)", LangGraph đứng ở đâu?
+Câu nào mô tả tốt nhất cách tiếp cận của LangGraph đối với thiết kế agent?
+
+<Question
+choices={[
+  {
+    text: "LangGraph tối đa hóa sự tự do, cho phép LLM đưa ra mọi quyết định một cách độc lập",
+    explain: "LangGraph thực sự tập trung nhiều hơn vào kiểm soát hơn là tự do, cung cấp cấu trúc cho các quy trình làm việc LLM.",
+  },
+  {
+    text: "LangGraph cung cấp quyền kiểm soát mạnh mẽ đối với luồng thực thi trong khi vẫn tận dụng khả năng ra quyết định của LLM",
+    explain: "LangGraph tỏa sáng khi bạn cần kiểm soát việc thực thi của agent, cung cấp hành vi có thể dự đoán được thông qua các quy trình làm việc có cấu trúc.",
+    correct: true
+  },
+]}
+/>
+
+---
+
+### Q3: State (Trạng thái) đóng vai trò gì trong LangGraph?
+Chọn mô tả chính xác nhất về State trong LangGraph.
+
+<Question
+choices={[
+  {
+    text: "State là thế hệ (generation) mới nhất từ LLM",
+    explain: "State là một lớp do người dùng định nghĩa trong LangGraph, không phải do LLM tạo ra. Các trường của nó do người dùng định nghĩa, các giá trị có thể được điền bởi LLM",
+  },
+  {
+    text: "State chỉ được sử dụng để theo dõi lỗi trong quá trình thực thi",
+    explain: "State có mục đích rộng hơn nhiều so với chỉ theo dõi lỗi. Nhưng điều đó vẫn hữu ích.",
+  },
+  {
+    text: "State đại diện cho thông tin luân chuyển qua ứng dụng agent của bạn",
+    explain: "State là trung tâm của LangGraph và chứa tất cả thông tin cần thiết cho việc ra quyết định giữa các bước. Bạn cung cấp các trường mà bạn cần tính toán và các nút có thể thay đổi các giá trị để quyết định rẽ nhánh.",
+    correct: true
+  },
+  {
+    text: "State chỉ liên quan khi làm việc với các API bên ngoài",
+    explain: "State là nền tảng cho tất cả các ứng dụng LangGraph, không chỉ những ứng dụng làm việc với các API bên ngoài.",
+  }
+]}
+/>
+
+### Q4: Conditional Edge (Cạnh có điều kiện) trong LangGraph là gì?
+Chọn mô tả chính xác nhất.
+
+<Question
+choices={[
+    {
+    text: "Một cạnh xác định nút nào sẽ thực thi tiếp theo dựa trên việc đánh giá một điều kiện",
+    explain: "Các cạnh có điều kiện cho phép đồ thị của bạn đưa ra các quyết định định tuyến động dựa trên trạng thái hiện tại, tạo ra logic rẽ nhánh trong quy trình làm việc của bạn.",
+    correct: true
+  },
+  {
+    text: "Một cạnh chỉ được theo sau khi một điều kiện cụ thể xảy ra",
+    explain: "Các cạnh có điều kiện kiểm soát luồng của ứng dụng dựa trên đầu ra của nó, không phải dựa trên đầu vào.",
+  },
+  {
+    text: "Một cạnh yêu cầu xác nhận của người dùng trước khi tiếp tục",
+    explain: "Các cạnh có điều kiện dựa trên các điều kiện lập trình, không phải yêu cầu tương tác của người dùng.",
+  }
+]}
+/>
+
+---
+
+### Q5: LangGraph giúp giải quyết vấn đề ảo giác (hallucination) trong LLM như thế nào?
+Chọn câu trả lời đúng nhất.
+
+<Question
+choices={[
+  {
+    text: "LangGraph loại bỏ hoàn toàn ảo giác bằng cách hạn chế phản hồi của LLM",
+    explain: "Không có framework nào có thể loại bỏ hoàn toàn ảo giác từ LLM, LangGraph cũng không ngoại lệ.",
+  },
+  {
+    text: "LangGraph cung cấp các quy trình làm việc có cấu trúc có thể xác thực và kiểm tra đầu ra của LLM",
+    explain: "Bằng cách tạo các quy trình làm việc có cấu trúc với các bước xác thực, các nút kiểm tra và các đường dẫn xử lý lỗi, LangGraph giúp giảm tác động của ảo giác.",
+    correct: true
+  },
+  {
+    text: "LangGraph không có tác dụng đối với ảo giác",
+    explain: "Cách tiếp cận có cấu trúc của LangGraph đối với quy trình làm việc có thể giúp giảm đáng kể ảo giác với cái giá là tốc độ.",
+  }
+]}
+/>
+
+Chúc mừng bạn đã hoàn thành bài kiểm tra! 🎉 Nếu bạn bỏ lỡ bất kỳ câu hỏi nào, hãy xem xét xem lại các phần trước để củng cố sự hiểu biết của bạn. Tiếp theo, chúng ta sẽ khám phá các tính năng nâng cao hơn của LangGraph và xem cách xây dựng các quy trình làm việc agent phức tạp hơn.

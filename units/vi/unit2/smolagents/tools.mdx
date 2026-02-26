@@ -1,0 +1,321 @@
+<CourseFloatingBanner 
+  classNames="absolute z-10 right-0 top-0"
+  notebooks={[
+    {label: "Google Colab", value: "https://colab.research.google.com/#fileId=https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/tools.ipynb"},
+]} 
+askForHelpUrl="http://hf.co/join/discord" />
+
+# Tools (Công cụ)
+
+Như chúng ta đã khám phá trong [chương 1](https://huggingface.co/learn/agents-course/unit1/tools), các agent sử dụng công cụ để thực hiện các hành động khác nhau. Trong `smolagents`, các công cụ được coi là **các hàm mà một LLM có thể gọi trong hệ thống agent**.
+
+Để tương tác với một công cụ, LLM cần một **mô tả giao diện (interface description)** với các thành phần chính sau:
+
+- **Name (Tên)**: Tên gọi của công cụ
+- **Tool description (Mô tả công cụ)**: Công cụ làm gì
+- **Input types and descriptions (Kiểu đầu vào và mô tả)**: Các đối số mà công cụ chấp nhận
+- **Output type (Kiểu đầu ra)**: Những gì công cụ trả về
+
+Ví dụ, trong khi chuẩn bị cho một bữa tiệc tại Wayne Manor, Alfred cần nhiều công cụ khác nhau để thu thập thông tin - từ tìm kiếm dịch vụ ăn uống đến tìm ý tưởng chủ đề tiệc tùng. Dưới đây là giao diện của một công cụ tìm kiếm đơn giản:
+
+- **Name:** `web_search`
+- **Tool description:** Tìm kiếm trên web cho các truy vấn cụ thể
+- **Input:** `query` (chuỗi) - Thuật ngữ tìm kiếm để tra cứu
+- **Output:** Chuỗi chứa kết quả tìm kiếm
+
+Bằng cách sử dụng các công cụ này, Alfred có thể đưa ra các quyết định sáng suốt và thu thập tất cả thông tin cần thiết để lên kế hoạch cho bữa tiệc hoàn hảo.
+
+Dưới đây, bạn có thể xem một hình ảnh động minh họa cách một lệnh gọi công cụ được quản lý:
+
+![Agentic pipeline from https://huggingface.co/docs/smolagents/conceptual_guides/react](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/Agent_ManimCE.gif)
+
+## Các phương pháp tạo công cụ
+
+Trong `smolagents`, các công cụ có thể được định nghĩa theo hai cách:
+1. **Sử dụng decorator `@tool`** cho các công cụ dựa trên hàm đơn giản
+2. **Tạo một lớp con của `Tool`** cho chức năng phức tạp hơn
+
+### Decorator `@tool`
+
+Decorator `@tool` là **cách được khuyến nghị để định nghĩa các công cụ đơn giản**. Về cơ bản, smolagents sẽ phân tích thông tin cơ bản về hàm từ Python. Vì vậy, nếu bạn đặt tên hàm rõ ràng và viết một docstring tốt, LLM sẽ dễ sử dụng hơn.
+
+Sử dụng phương pháp này, chúng ta định nghĩa một hàm với:
+
+- **Một tên hàm rõ ràng và mô tả** giúp LLM hiểu mục đích của nó.
+- **Gợi ý kiểu (Type hints) cho cả đầu vào và đầu ra** để đảm bảo sử dụng đúng cách.
+- **Một mô tả chi tiết**, bao gồm phần `Args:` nơi mỗi đối số được mô tả rõ ràng. Những mô tả này cung cấp ngữ cảnh có giá trị cho LLM, vì vậy điều quan trọng là phải viết chúng cẩn thận.
+
+#### Tạo một công cụ truy xuất dịch vụ ăn uống được đánh giá cao nhất
+
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/smolagents/alfred-catering.jpg" alt="Alfred Catering"/>
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/tools.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Hãy tưởng tượng rằng Alfred đã quyết định thực đơn cho bữa tiệc, nhưng bây giờ anh ấy cần giúp chuẩn bị đồ ăn cho một lượng lớn khách mời. Để làm như vậy, anh ấy muốn thuê một dịch vụ ăn uống và cần xác định các tùy chọn được đánh giá cao nhất hiện có. Alfred có thể tận dụng một công cụ để tìm kiếm các dịch vụ ăn uống tốt nhất trong khu vực của mình.
+
+Dưới đây là một ví dụ về cách Alfred có thể sử dụng decorator `@tool` để thực hiện điều này:
+
+```python
+from smolagents import CodeAgent, InferenceClientModel, tool
+
+# Giả sử chúng ta có một hàm lấy các dịch vụ ăn uống được đánh giá cao nhất.
+@tool
+def catering_service_tool(query: str) -> str:
+    """
+    Công cụ này trả về dịch vụ ăn uống được đánh giá cao nhất ở thành phố Gotham.
+
+    Args:
+        query: Một thuật ngữ tìm kiếm để tìm các dịch vụ ăn uống.
+    """
+    # Danh sách ví dụ về các dịch vụ ăn uống và xếp hạng của chúng
+    services = {
+        "Gotham Catering Co.": 4.9,
+        "Wayne Manor Catering": 4.8,
+        "Gotham City Events": 4.7,
+    }
+
+    # Tìm dịch vụ ăn uống được đánh giá cao nhất (mô phỏng lọc truy vấn tìm kiếm)
+    best_service = max(services, key=services.get)
+
+    return best_service
+
+
+agent = CodeAgent(tools=[catering_service_tool], model=InferenceClientModel())
+
+# Chạy agent để tìm dịch vụ ăn uống tốt nhất
+result = agent.run(
+    "Can you give me the name of the highest-rated catering service in Gotham City?"
+)
+
+print(result)   # Output: Gotham Catering Co.
+```
+
+### Định nghĩa một Công cụ dưới dạng Lớp Python
+
+Phương pháp này liên quan đến việc tạo một lớp con của [`Tool`](https://huggingface.co/docs/smolagents/v1.8.1/en/reference/tools#smolagents.Tool). Đối với các công cụ phức tạp, chúng ta có thể triển khai một lớp thay vì một hàm Python. Lớp bao bọc hàm với siêu dữ liệu (metadata) giúp LLM hiểu cách sử dụng nó hiệu quả. Trong lớp này, chúng ta định nghĩa:
+
+- `name`: Tên của công cụ.
+- `description`: Một mô tả được sử dụng để điền vào system prompt của agent.
+- `inputs`: Một từ điển với các khóa `type` và `description`, cung cấp thông tin để giúp trình thông dịch Python xử lý đầu vào.
+- `output_type`: Chỉ định kiểu đầu ra mong đợi.
+- `forward`: Phương thức chứa logic suy luận để thực thi.
+
+Dưới đây, chúng ta có thể thấy một ví dụ về một công cụ được xây dựng bằng cách sử dụng `Tool` và cách tích hợp nó trong một `CodeAgent`.
+
+#### Tạo một công cụ để tạo ý tưởng về bữa tiệc theo chủ đề siêu anh hùng
+
+Bữa tiệc của Alfred tại dinh thự là một **sự kiện theo chủ đề siêu anh hùng**, nhưng anh ấy cần một số ý tưởng sáng tạo để làm cho nó thực sự đặc biệt. Là một người chủ nhà tuyệt vời, anh ấy muốn làm khách mời ngạc nhiên với một chủ đề độc đáo.
+
+Để làm điều này, anh ấy có thể sử dụng một agent tạo ra các ý tưởng tiệc theo chủ đề siêu anh hùng dựa trên một danh mục nhất định. Bằng cách này, Alfred có thể tìm thấy chủ đề tiệc hoàn hảo để gây ấn tượng với khách mời của mình.
+
+```python
+from smolagents import Tool, CodeAgent, InferenceClientModel
+
+class SuperheroPartyThemeTool(Tool):
+    name = "superhero_party_theme_generator"
+    description = """
+    This tool suggests creative superhero-themed party ideas based on a category.
+    It returns a unique party theme idea."""
+
+    inputs = {
+        "category": {
+            "type": "string",
+            "description": "The type of superhero party (e.g., 'classic heroes', 'villain masquerade', 'futuristic Gotham').",
+        }
+    }
+
+    output_type = "string"
+
+    def forward(self, category: str):
+        themes = {
+            "classic heroes": "Justice League Gala: Guests come dressed as their favorite DC heroes with themed cocktails like 'The Kryptonite Punch'.",
+            "villain masquerade": "Gotham Rogues' Ball: A mysterious masquerade where guests dress as classic Batman villains.",
+            "futuristic Gotham": "Neo-Gotham Night: A cyberpunk-style party inspired by Batman Beyond, with neon decorations and futuristic gadgets."
+        }
+
+        return themes.get(category.lower(), "Themed party idea not found. Try 'classic heroes', 'villain masquerade', or 'futuristic Gotham'.")
+
+# Instantiate the tool
+party_theme_tool = SuperheroPartyThemeTool()
+agent = CodeAgent(tools=[party_theme_tool], model=InferenceClientModel())
+
+# Run the agent to generate a party theme idea
+result = agent.run(
+    "What would be a good superhero party idea for a 'villain masquerade' theme?"
+)
+
+print(result)  # Output: "Gotham Rogues' Ball: A mysterious masquerade where guests dress as classic Batman villains."
+```
+
+Với công cụ này, Alfred sẽ là người chủ nhà siêu đẳng cấp, gây ấn tượng với khách mời bằng một bữa tiệc theo chủ đề siêu anh hùng mà họ sẽ không bao giờ quên! 🦸‍♂️🦸‍♀️
+
+## Hộp công cụ Mặc định (Default Toolbox)
+
+`smolagents` đi kèm với một bộ công cụ được xây dựng sẵn có thể được đưa trực tiếp vào agent của bạn. [Hộp công cụ mặc định](https://huggingface.co/docs/smolagents/guided_tour?build-a-tool=Decorate+a+function+with+%40tool#default-toolbox) bao gồm:
+
+- **PythonInterpreterTool**
+- **FinalAnswerTool**
+- **UserInputTool**
+- **DuckDuckGoSearchTool**
+- **GoogleSearchTool**
+- **VisitWebpageTool**
+
+Alfred có thể sử dụng nhiều công cụ khác nhau để đảm bảo một bữa tiệc hoàn hảo tại Wayne Manor:
+
+- Đầu tiên, anh ấy có thể sử dụng `DuckDuckGoSearchTool` để tìm các ý tưởng tiệc theo chủ đề siêu anh hùng sáng tạo.
+
+- Đối với dịch vụ ăn uống, anh ấy sẽ dựa vào `GoogleSearchTool` để tìm các dịch vụ được đánh giá cao nhất ở Gotham.
+
+- Để quản lý việc sắp xếp chỗ ngồi, Alfred có thể chạy các tính toán với `PythonInterpreterTool`.
+
+- Khi mọi thứ đã được thu thập, anh ấy sẽ biên soạn kế hoạch bằng cách sử dụng `FinalAnswerTool`.
+
+Với các công cụ này, Alfred đảm bảo bữa tiệc vừa đặc biệt vừa suôn sẻ. 🦇💡
+
+## Chia sẻ và Nhập Công cụ
+
+Một trong những tính năng mạnh mẽ nhất của **smolagents** là khả năng chia sẻ các công cụ tùy chỉnh trên Hub và tích hợp liền mạch các công cụ do cộng đồng tạo ra. Điều này bao gồm kết nối với **HF Spaces** và **LangChain tools**, nâng cao đáng kể khả năng của Alfred trong việc tổ chức một bữa tiệc khó quên tại Wayne Manor. 🎭
+
+Với những tích hợp này, Alfred có thể khai thác các công cụ lập kế hoạch sự kiện tiên tiến—cho dù đó là điều chỉnh ánh sáng cho bầu không khí hoàn hảo, tuyển chọn danh sách phát lý tưởng cho bữa tiệc, hay phối hợp với những nhà cung cấp dịch vụ ăn uống tốt nhất của Gotham.
+
+Dưới đây là các ví dụ minh họa cách các chức năng này có thể nâng cao trải nghiệm bữa tiệc:
+
+### Chia sẻ một Công cụ lên Hub
+
+Chia sẻ công cụ tùy chỉnh của bạn với cộng đồng rất dễ dàng! Chỉ cần tải nó lên tài khoản Hugging Face của bạn bằng phương thức `push_to_hub()`.
+
+Ví dụ, Alfred có thể chia sẻ `party_theme_tool` của mình để giúp người khác tìm các dịch vụ ăn uống tốt nhất ở Gotham. Dưới đây là cách thực hiện:
+
+```python
+party_theme_tool.push_to_hub("{your_username}/party_theme_tool", token="<YOUR_HUGGINGFACEHUB_API_TOKEN>")
+```
+
+### Nhập một Công cụ từ Hub
+
+Bạn có thể dễ dàng nhập các công cụ được tạo bởi người dùng khác bằng hàm `load_tool()`. Ví dụ, Alfred có thể muốn tạo một hình ảnh quảng cáo cho bữa tiệc bằng AI. Thay vì xây dựng một công cụ từ đầu, anh ấy có thể tận dụng một công cụ được xác định trước từ cộng đồng:
+
+```python
+from smolagents import load_tool, CodeAgent, InferenceClientModel
+
+image_generation_tool = load_tool(
+    "m-ric/text-to-image",
+    trust_remote_code=True
+)
+
+agent = CodeAgent(
+    tools=[image_generation_tool],
+    model=InferenceClientModel()
+)
+
+agent.run("Generate an image of a luxurious superhero-themed party at Wayne Manor with made-up superheros.")
+```
+
+### Nhập một Hugging Face Space làm Công cụ
+
+Bạn cũng có thể nhập một HF Space làm công cụ bằng cách sử dụng `Tool.from_space()`. Điều này mở ra khả năng tích hợp với hàng ngàn spaces từ cộng đồng cho các tác vụ từ tạo hình ảnh đến phân tích dữ liệu.
+
+Công cụ sẽ kết nối với backend Gradio của spaces bằng `gradio_client`, vì vậy hãy đảm bảo cài đặt nó qua `pip` nếu bạn chưa có.
+
+Đối với bữa tiệc, Alfred có thể sử dụng một HF Space hiện có để tạo hình ảnh do AI tạo ra để sử dụng trong thông báo (thay vì công cụ được xây dựng sẵn mà chúng ta đã đề cập trước đó). Hãy xây dựng nó!
+
+```python
+from smolagents import CodeAgent, InferenceClientModel, Tool
+
+image_generation_tool = Tool.from_space(
+    "black-forest-labs/FLUX.1-schnell",
+    name="image_generator",
+    description="Generate an image from a prompt"
+)
+
+model = InferenceClientModel("Qwen/Qwen2.5-Coder-32B-Instruct")
+
+agent = CodeAgent(tools=[image_generation_tool], model=model)
+
+agent.run(
+    "Improve this prompt, then generate an image of it.",
+    additional_args={'user_prompt': 'A grand superhero-themed party at Wayne Manor, with Alfred overseeing a luxurious gala'}
+)
+```
+
+### Nhập một Công cụ LangChain
+
+Chúng ta sẽ thảo luận về framework `LangChain` trong các phần sắp tới. Hiện tại, chúng ta chỉ cần lưu ý rằng chúng ta có thể tái sử dụng các công cụ LangChain trong quy trình làm việc smolagents của bạn!
+
+Bạn có thể dễ dàng tải các công cụ LangChain bằng phương thức `Tool.from_langchain()`. Alfred, luôn là người cầu toàn, đang chuẩn bị cho một đêm siêu anh hùng ngoạn mục tại Wayne Manor trong khi nhà Wayne đi vắng. Để đảm bảo mọi chi tiết vượt quá mong đợi, anh ấy khai thác các công cụ LangChain để tìm ý tưởng giải trí hàng đầu.
+
+Bằng cách sử dụng `Tool.from_langchain()`, Alfred dễ dàng thêm các chức năng tìm kiếm nâng cao vào smolagent của mình, cho phép anh ấy khám phá các ý tưởng tiệc tùng và dịch vụ độc quyền chỉ với một vài lệnh.
+
+Dưới đây là cách anh ấy thực hiện:
+
+Đầu tiên chúng ta cần cài đặt tích hợp `langchain` cho `smolagents`.
+
+```bash
+pip install -U langchain-community
+```
+
+Sau khi cài đặt tích hợp langchain, hãy đảm bảo đặt SerpAPI key của bạn.
+Điều này là bắt buộc đối với các công cụ dựa trên tìm kiếm như `SerpAPITool`:
+
+```python
+os.environ['SERPAPI_API_KEY'] = '...'
+```
+
+Bạn có thể tạo SerpAPI key [tại đây](https://serpapi.com/)
+
+```python
+from langchain.agents import load_tools
+from smolagents import CodeAgent, InferenceClientModel, Tool
+
+search_tool = Tool.from_langchain(load_tools(["serpapi"])[0])
+
+agent = CodeAgent(tools=[search_tool], model=model)
+
+agent.run("Search for luxury entertainment ideas for a superhero-themed event, such as live performances and interactive experiences.")
+```
+
+### Nhập bộ sưu tập công cụ từ bất kỳ MCP server nào
+
+`smolagents` cũng cho phép nhập công cụ từ hàng trăm MCP server có sẵn trên [glama.ai](https://glama.ai/mcp/servers) hoặc [smithery.ai](https://smithery.ai). Nếu bạn muốn tìm hiểu sâu hơn về MCP, bạn có thể xem [Khóa học MCP miễn phí](https://huggingface.co/learn/mcp-course/) của chúng mình.
+
+<details>
+<summary>Cài đặt mcp client</summary>
+
+Đầu tiên chúng ta cần cài đặt tích hợp `mcp` cho `smolagents`.
+
+```bash
+pip install "smolagents[mcp]"
+```
+</details>
+
+Các công cụ MCP server có thể được tải vào đối tượng ToolCollection như sau:
+
+```python
+import os
+from smolagents import ToolCollection, CodeAgent
+from mcp import StdioServerParameters
+from smolagents import InferenceClientModel
+
+
+model = InferenceClientModel("Qwen/Qwen2.5-Coder-32B-Instruct")
+
+
+server_parameters = StdioServerParameters(
+    command="uvx",
+    args=["--quiet", "pubmedmcp@0.1.3"],
+    env={"UV_PYTHON": "3.12", **os.environ},
+)
+
+with ToolCollection.from_mcp(server_parameters, trust_remote_code=True) as tool_collection:
+    agent = CodeAgent(tools=[*tool_collection.tools], model=model, add_base_tools=True)
+    agent.run("Please find a remedy for hangover.")
+```
+
+Với thiết lập này, Alfred có thể nhanh chóng khám phá các lựa chọn giải trí sang trọng, đảm bảo các khách mời ưu tú của Gotham có một trải nghiệm khó quên. Công cụ này giúp anh ấy tuyển chọn sự kiện theo chủ đề siêu anh hùng hoàn hảo cho Wayne Manor! 🎉
+
+## Tài nguyên
+
+- [Hướng dẫn Công cụ](https://huggingface.co/docs/smolagents/tutorials/tools) - Khám phá hướng dẫn này để tìm hiểu cách làm việc với các công cụ hiệu quả.
+- [Tài liệu Công cụ](https://huggingface.co/docs/smolagents/v1.8.1/en/reference/tools) - Tài liệu tham khảo toàn diện về các công cụ.
+- [Tour hướng dẫn Công cụ](https://huggingface.co/docs/smolagents/v1.8.1/en/guided_tour#tools) - Một tour hướng dẫn từng bước để giúp bạn xây dựng và sử dụng các công cụ hiệu quả.
+- [Xây dựng các Agent Hiệu quả](https://huggingface.co/docs/smolagents/tutorials/building_good_agents) - Một hướng dẫn chi tiết về các phương pháp hay nhất để phát triển các custom function agents đáng tin cậy và hiệu suất cao.

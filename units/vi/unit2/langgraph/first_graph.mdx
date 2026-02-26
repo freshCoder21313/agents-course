@@ -1,0 +1,374 @@
+# Xây dựng LangGraph đầu tiên của bạn
+
+Bây giờ chúng ta đã hiểu các khối xây dựng, hãy đưa chúng vào thực tế bằng cách xây dựng đồ thị chức năng đầu tiên của chúng ta. Chúng ta sẽ triển khai hệ thống xử lý email của Alfred, nơi anh ấy cần:
+
+1. Đọc các email đến
+2. Phân loại chúng thành thư rác (spam) hoặc thư hợp lệ
+3. Soạn thảo một phản hồi sơ bộ cho các email hợp lệ
+4. Gửi thông tin cho ông Wayne khi đó là thư hợp lệ (chỉ in ra)
+
+Ví dụ này trình bày cách cấu trúc một quy trình làm việc với LangGraph liên quan đến việc ra quyết định dựa trên LLM. Mặc dù điều này không thể được coi là một Agent vì không có công cụ nào được sử dụng, phần này tập trung nhiều hơn vào việc tìm hiểu framework LangGraph hơn là Agents.
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/langgraph/mail_sorting.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+## Quy trình làm việc của chúng ta
+
+Đây là quy trình làm việc chúng ta sẽ xây dựng:
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/LangGraph/first_graph.png" alt="First LangGraph"/>
+
+## Thiết lập Môi trường của chúng ta
+
+Đầu tiên, hãy cài đặt các gói cần thiết:
+
+```python
+%pip install langgraph langchain_openai
+```
+
+Tiếp theo, hãy nhập (import) các mô-đun cần thiết:
+
+```python
+import os
+from typing import TypedDict, List, Dict, Any, Optional
+from langgraph.graph import StateGraph, START, END
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage
+```
+
+## Bước 1: Định nghĩa Trạng thái của chúng ta
+
+Hãy định nghĩa những thông tin mà Alfred cần theo dõi trong quy trình xử lý email:
+
+```python
+class EmailState(TypedDict):
+    # Email đang được xử lý
+    email: Dict[str, Any]  # Chứa chủ đề, người gửi, nội dung, v.v.
+
+    # Danh mục của email (câu hỏi, khiếu nại, v.v.)
+    email_category: Optional[str]
+
+    # Lý do tại sao email bị đánh dấu là spam
+    spam_reason: Optional[str]
+
+    # Phân tích và quyết định
+    is_spam: Optional[bool]
+    
+    # Tạo phản hồi
+    email_draft: Optional[str]
+    
+    # Siêu dữ liệu xử lý (Processing metadata)
+    messages: List[Dict[str, Any]]  # Theo dõi cuộc trò chuyện với LLM để phân tích
+```
+
+> 💡 **Mẹo:** Làm cho trạng thái của bạn đủ toàn diện để theo dõi tất cả các thông tin quan trọng, nhưng tránh làm nó phình to với những chi tiết không cần thiết.
+
+## Bước 2: Định nghĩa các Nút (Nodes) của chúng ta
+
+Bây giờ, hãy tạo các hàm xử lý sẽ tạo thành các nút của chúng ta:
+
+```python
+# Khởi tạo LLM của chúng ta
+model = ChatOpenAI(temperature=0)
+
+def read_email(state: EmailState):
+    """Alfred đọc và ghi nhật ký email đến"""
+    email = state["email"]
+    
+    # Ở đây chúng ta có thể thực hiện một số tiền xử lý ban đầu
+    print(f"Alfred đang xử lý một email từ {email['sender']} với chủ đề: {email['subject']}")
+    
+    # Không cần thay đổi trạng thái ở đây
+    return {}
+
+def classify_email(state: EmailState):
+    """Alfred sử dụng LLM để xác định xem email là thư rác hay hợp lệ"""
+    email = state["email"]
+    
+    # Chuẩn bị prompt của chúng ta cho LLM
+    prompt = f"""
+    Với tư cách là quản gia Alfred, hãy phân tích email này và xác định xem nó là thư rác hay hợp lệ.
+    
+    Email:
+    Từ: {email['sender']}
+    Chủ đề: {email['subject']}
+    Nội dung: {email['body']}
+    
+    Đầu tiên, hãy xác định xem email này có phải là thư rác không. Nếu đó là thư rác, hãy giải thích lý do.
+    Nếu nó hợp lệ, hãy phân loại nó (câu hỏi, khiếu nại, cảm ơn, v.v.).
+    """
+    
+    # Gọi LLM
+    messages = [HumanMessage(content=prompt)]
+    response = model.invoke(messages)
+    
+    # Logic đơn giản để phân tích cú pháp phản hồi (trong một ứng dụng thực tế, bạn sẽ muốn phân tích cú pháp mạnh mẽ hơn)
+    response_text = response.content.lower()
+    is_spam = "spam" in response_text and "not spam" not in response_text
+    
+    # Trích xuất lý do nếu đó là thư rác
+    spam_reason = None
+    if is_spam and "reason:" in response_text:
+        spam_reason = response_text.split("reason:")[1].strip()
+    
+    # Xác định danh mục nếu hợp lệ
+    email_category = None
+    if not is_spam:
+        categories = ["câu hỏi", "khiếu nại", "cảm ơn", "yêu cầu", "thông tin"]
+        for category in categories:
+            if category in response_text:
+                email_category = category
+                break
+    
+    # Cập nhật tin nhắn để theo dõi
+    new_messages = state.get("messages", []) + [
+        {"role": "user", "content": prompt},
+        {"role": "assistant", "content": response.content}
+    ]
+    
+    # Trả về các cập nhật trạng thái
+    return {
+        "is_spam": is_spam,
+        "spam_reason": spam_reason,
+        "email_category": email_category,
+        "messages": new_messages
+    }
+
+def handle_spam(state: EmailState):
+    """Alfred loại bỏ email rác với một ghi chú"""
+    print(f"Alfred đã đánh dấu email là thư rác. Lý do: {state['spam_reason']}")
+    print("Email đã được chuyển vào thư mục thư rác.")
+    
+    # Chúng ta đã hoàn tất việc xử lý email này
+    return {}
+
+def draft_response(state: EmailState):
+    """Alfred soạn thảo một phản hồi sơ bộ cho các email hợp lệ"""
+    email = state["email"]
+    category = state["email_category"] or "chung chung"
+    
+    # Chuẩn bị prompt của chúng ta cho LLM
+    prompt = f"""
+    Với tư cách là quản gia Alfred, hãy soạn thảo một phản hồi sơ bộ lịch sự cho email này.
+    
+    Email:
+    Từ: {email['sender']}
+    Chủ đề: {email['subject']}
+    Nội dung: {email['body']}
+    
+    Email này đã được phân loại là: {category}
+    
+    Soạn thảo một phản hồi ngắn gọn, chuyên nghiệp mà ông Hugg có thể xem xét và cá nhân hóa trước khi gửi.
+    """
+    
+    # Gọi LLM
+    messages = [HumanMessage(content=prompt)]
+    response = model.invoke(messages)
+    
+    # Cập nhật tin nhắn để theo dõi
+    new_messages = state.get("messages", []) + [
+        {"role": "user", "content": prompt},
+        {"role": "assistant", "content": response.content}
+    ]
+    
+    # Trả về các cập nhật trạng thái
+    return {
+        "email_draft": response.content,
+        "messages": new_messages
+    }
+
+def notify_mr_hugg(state: EmailState):
+    """Alfred thông báo cho ông Hugg về email và trình bày bản nháp phản hồi"""
+    email = state["email"]
+    
+    print("\n" + "="*50)
+    print(f"Thưa ngài, ngài đã nhận được một email từ {email['sender']}.")
+    print(f"Chủ đề: {email['subject']}")
+    print(f"Danh mục: {state['email_category']}")
+    print("\nTôi đã chuẩn bị một bản nháp phản hồi để ngài xem xét:")
+    print("-"*50)
+    print(state["email_draft"])
+    print("="*50 + "\n")
+    
+    # Chúng ta đã hoàn tất việc xử lý email này
+    return {}
+```
+
+## Bước 3: Định nghĩa Logic Điều hướng (Routing) của chúng ta
+
+Chúng ta cần một hàm để xác định con đường nào sẽ đi sau khi phân loại:
+
+```python
+def route_email(state: EmailState) -> str:
+    """Xác định bước tiếp theo dựa trên việc phân loại thư rác"""
+    if state["is_spam"]:
+        return "spam"
+    else:
+        return "legitimate"
+```
+
+> 💡 **Lưu ý:** Hàm định tuyến này được LangGraph gọi để xác định cạnh (edge) nào sẽ đi theo sau nút phân loại. Giá trị trả về phải khớp với một trong các khóa trong ánh xạ các cạnh có điều kiện của chúng ta.
+
+## Bước 4: Tạo StateGraph và Định nghĩa Các Cạnh
+
+Bây giờ chúng ta kết nối mọi thứ lại với nhau:
+
+```python
+# Tạo đồ thị
+email_graph = StateGraph(EmailState)
+
+# Thêm các nút
+email_graph.add_node("read_email", read_email)
+email_graph.add_node("classify_email", classify_email)
+email_graph.add_node("handle_spam", handle_spam)
+email_graph.add_node("draft_response", draft_response)
+email_graph.add_node("notify_mr_hugg", notify_mr_hugg)
+
+# Bắt đầu các cạnh
+email_graph.add_edge(START, "read_email")
+# Thêm các cạnh - định nghĩa luồng
+email_graph.add_edge("read_email", "classify_email")
+
+# Thêm rẽ nhánh có điều kiện từ classify_email
+email_graph.add_conditional_edges(
+    "classify_email",
+    route_email,
+    {
+        "spam": "handle_spam",
+        "legitimate": "draft_response"
+    }
+)
+
+# Thêm các cạnh cuối cùng
+email_graph.add_edge("handle_spam", END)
+email_graph.add_edge("draft_response", "notify_mr_hugg")
+email_graph.add_edge("notify_mr_hugg", END)
+
+# Biên dịch (compile) đồ thị
+compiled_graph = email_graph.compile()
+```
+
+Lưu ý cách chúng ta sử dụng nút `END` đặc biệt do LangGraph cung cấp. Điều này cho biết các trạng thái kết thúc nơi quy trình làm việc hoàn thành.
+
+## Bước 5: Chạy Ứng dụng
+
+Hãy thử nghiệm đồ thị của chúng ta với một email hợp lệ và một email rác:
+
+```python
+# Ví dụ về email hợp lệ
+legitimate_email = {
+    "sender": "john.smith@example.com",
+    "subject": "Câu hỏi về các dịch vụ của bạn",
+    "body": "Thưa ông Hugg, tôi được một đồng nghiệp giới thiệu với ông và tôi muốn tìm hiểu thêm về các dịch vụ tư vấn của ông. Chúng ta có thể lên lịch một cuộc gọi vào tuần tới không? Trân trọng, John Smith"
+}
+
+# Ví dụ về email rác
+spam_email = {
+    "sender": "winner@lottery-intl.com",
+    "subject": "BẠN ĐÃ TRÚNG 5.000.000 ĐÔ LA!!!",
+    "body": "CHÚC MỪNG! Bạn đã được chọn là người chiến thắng trong cuộc xổ số quốc tế của chúng tôi! Để nhận giải thưởng 5.000.000 đô la, vui lòng gửi cho chúng tôi chi tiết ngân hàng của bạn và phí xử lý là 100 đô la."
+}
+
+# Xử lý email hợp lệ
+print("\nĐang xử lý email hợp lệ...")
+legitimate_result = compiled_graph.invoke({
+    "email": legitimate_email,
+    "is_spam": None,
+    "spam_reason": None,
+    "email_category": None,
+    "email_draft": None,
+    "messages": []
+})
+
+# Xử lý email rác
+print("\nĐang xử lý email rác...")
+spam_result = compiled_graph.invoke({
+    "email": spam_email,
+    "is_spam": None,
+    "spam_reason": None,
+    "email_category": None,
+    "email_draft": None,
+    "messages": []
+})
+```
+
+## Bước 6: Kiểm tra Agent Phân loại Thư của Chúng ta với Langfuse 📡
+
+Khi Alfred tinh chỉnh Agent Phân loại Thư, anh ấy bắt đầu mệt mỏi với việc gỡ lỗi các lần chạy của nó. Về bản chất, các Agent không thể đoán trước và khó kiểm tra. Nhưng vì anh ấy đặt mục tiêu xây dựng Agent Phát hiện Thư rác tối thượng và triển khai nó trong thực tế, anh ấy cần khả năng truy xuất nguồn gốc (traceability) mạnh mẽ để theo dõi và phân tích trong tương lai.
+
+Để làm điều này, Alfred có thể sử dụng một công cụ quan sát như [Langfuse](https://langfuse.com/) để theo dõi và giám sát agent.
+
+Đầu tiên, chúng ta pip install Langfuse:
+```python
+%pip install -q langfuse
+```
+
+Thứ hai, chúng ta pip install Langchain (LangChain là bắt buộc vì chúng ta sử dụng LangFuse):
+```python
+%pip install langchain
+```
+
+Tiếp theo, chúng ta thêm các khóa API Langfuse và địa chỉ host làm biến môi trường. Bạn có thể nhận thông tin xác thực Langfuse bằng cách đăng ký [Langfuse Cloud](https://cloud.langfuse.com) hoặc [tự host Langfuse](https://langfuse.com/self-hosting).
+
+```python
+import os
+ 
+# Lấy key cho dự án của bạn từ trang cài đặt dự án: https://cloud.langfuse.com
+os.environ["LANGFUSE_PUBLIC_KEY"] = "pk-lf-..." 
+os.environ["LANGFUSE_SECRET_KEY"] = "sk-lf-..." 
+os.environ["LANGFUSE_HOST"] = "https://cloud.langfuse.com" # Khu vực EU
+# os.environ["LANGFUSE_HOST"] = "https://us.cloud.langfuse.com" # Khu vực US
+```
+
+Sau đó, chúng ta cấu hình [Langfuse `callback_handler`](https://langfuse.com/docs/integrations/langchain/tracing#add-langfuse-to-your-langchain-application) và cài đặt công cụ cho agent bằng cách thêm `langfuse_callback` vào lệnh gọi của đồ thị: `config={"callbacks": [langfuse_handler]}`.
+
+```python   
+from langfuse.langchain import CallbackHandler
+
+# Khởi tạo Langfuse CallbackHandler cho LangGraph/Langchain (theo dõi)
+langfuse_handler = CallbackHandler()
+
+# Xử lý email hợp lệ
+legitimate_result = compiled_graph.invoke(
+    input={"email": legitimate_email, "is_spam": None, "spam_reason": None, "email_category": None, "draft_response": None, "messages": []},
+    config={"callbacks": [langfuse_handler]}
+)
+```
+
+Alfred hiện đã được kết nối 🔌! Các lần chạy từ LangGraph đang được ghi log trong Langfuse, cho anh ấy khả năng hiển thị đầy đủ về hành vi của agent. Với thiết lập này, anh ấy sẵn sàng xem lại các lần chạy trước đó và tinh chỉnh Agent Phân loại Thư của mình hơn nữa.
+
+![Example trace in Langfuse](https://langfuse.com/images/cookbook/huggingface-agent-course/langgraph-trace-legit.png)
+
+_[Liên kết công khai đến trace với email hợp lệ](https://cloud.langfuse.com/project/cloramnkj0002jz088vzn1ja4/traces/f5d6d72e-20af-4357-b232-af44c3728a7b?timestamp=2025-03-17T10%3A13%3A28.413Z&observation=6997ba69-043f-4f77-9445-700a033afba1)_
+
+## Trực quan hóa Đồ thị của Chúng ta
+
+LangGraph cho phép chúng ta trực quan hóa quy trình làm việc của mình để hiểu và gỡ lỗi cấu trúc của nó tốt hơn:
+
+```python
+compiled_graph.get_graph().draw_mermaid_png()
+```
+<img src="https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/LangGraph/mail_flow.png" alt="Mail LangGraph"/>
+
+Điều này tạo ra một biểu diễn trực quan cho thấy cách các nút của chúng ta được kết nối và các đường dẫn có điều kiện có thể được thực hiện.
+
+## Những gì Chúng ta Đã Xây dựng
+
+Chúng ta đã tạo một quy trình xử lý email hoàn chỉnh, bao gồm:
+
+1. Lấy một email đến
+2. Sử dụng một LLM để phân loại nó là thư rác hoặc thư hợp lệ
+3. Xử lý thư rác bằng cách loại bỏ nó
+4. Đối với các email hợp lệ, soạn thảo một phản hồi và thông báo cho ông Hugg
+
+Điều này chứng minh sức mạnh của LangGraph để điều phối các quy trình làm việc phức tạp với LLM trong khi vẫn duy trì một luồng có cấu trúc, rõ ràng.
+
+## Điểm chính cần ghi nhớ
+
+- **Quản lý Trạng thái (State Management)**: Chúng ta đã định nghĩa trạng thái toàn diện để theo dõi tất cả các khía cạnh của việc xử lý email
+- **Triển khai Nút (Node Implementation)**: Chúng ta đã tạo các nút chức năng tương tác với một LLM
+- **Điều hướng có Điều kiện (Conditional Routing)**: Chúng ta đã triển khai logic rẽ nhánh dựa trên phân loại email
+- **Các Trạng thái Kết thúc (Terminal States)**: Chúng ta đã sử dụng nút END để đánh dấu các điểm hoàn thành trong quy trình làm việc của mình
+
+## Tiếp theo là gì?
+
+Trong phần tiếp theo, chúng ta sẽ khám phá các tính năng nâng cao hơn của LangGraph, bao gồm việc xử lý tương tác của con người trong quy trình làm việc và triển khai logic rẽ nhánh phức tạp hơn dựa trên nhiều điều kiện.

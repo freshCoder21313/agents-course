@@ -1,0 +1,112 @@
+# Tự Kiểm tra Nhanh (Không lấy điểm) [[quiz2]]
+
+Cái gì?! Lại một bài kiểm tra nữa? Chúng mình biết, chúng mình biết mà, ... 😅 Nhưng bài kiểm tra ngắn, không lấy điểm này ở đây để **giúp bạn củng cố các khái niệm chính mà bạn vừa học**.
+
+Bài kiểm tra này bao gồm các quy trình làm việc và tương tác của agent - các thành phần thiết yếu để xây dựng các AI agent hiệu quả.
+
+### Q1: Mục đích của AgentWorkflow trong LlamaIndex là gì?
+
+<Question
+choices={[
+{
+text: "Để chạy một hoặc nhiều agent với các công cụ",
+explain: "Đúng, AgentWorkflow là cách chính để nhanh chóng tạo ra một hệ thống với một hoặc nhiều agent.",
+correct: true
+},
+{
+text: "Để tạo một agent đơn lẻ có thể truy vấn dữ liệu của bạn mà không cần bộ nhớ",
+explain: "Không, AgentWorkflow có khả năng hơn thế, QueryEngine dành cho các truy vấn đơn giản trên dữ liệu của bạn.",
+},
+{
+text: "Để tự động xây dựng các công cụ cho agent",
+explain: "AgentWorkflow không xây dựng các công cụ, đó là công việc của nhà phát triển.",
+},
+{
+text: "Để quản lý bộ nhớ và trạng thái của agent",
+explain: "Quản lý bộ nhớ và trạng thái không phải là mục đích chính của AgentWorkflow.",
+}
+]}
+/>
+
+---
+
+### Q2: Đối tượng nào được sử dụng để theo dõi trạng thái của quy trình làm việc?
+
+<Question
+choices={[
+{
+text: "State",
+explain: "State không phải là đối tượng chính xác để quản lý trạng thái quy trình làm việc.",
+},
+{
+text: "Context",
+explain: "Context là đối tượng chính xác được sử dụng để theo dõi trạng thái quy trình làm việc.",
+correct: true
+},
+{
+text: "WorkflowState",
+explain: "WorkflowState không phải là đối tượng chính xác.",
+},
+{
+text: "Management",
+explain: "Management không phải là một đối tượng hợp lệ cho trạng thái quy trình làm việc.",
+}
+]}
+/>
+
+---
+
+### Q3: Phương thức nào nên được sử dụng nếu bạn muốn một agent ghi nhớ các tương tác trước đó?
+
+<Question
+choices={[
+{
+text: "run(query_str)",
+explain: ".run(query_str) không duy trì lịch sử hội thoại.",
+},
+{
+text: "chat(query_str, ctx=ctx)",
+explain: "chat() không phải là một phương thức hợp lệ trên các quy trình làm việc.",
+},
+{
+text: "interact(query_str)",
+explain: "interact() không phải là một phương thức hợp lệ cho các tương tác của agent.",
+},
+{
+text: "run(query_str, ctx=ctx)",
+explain: "Bằng cách truyền vào và duy trì context, chúng ta có thể duy trì trạng thái!",
+correct: true
+}
+]}
+/>
+
+---
+
+### Q4: Một tính năng chính của Agentic RAG là gì?
+
+<Question
+choices={[
+{
+text: "Nó chỉ có thể sử dụng các công cụ dựa trên tài liệu, để trả lời các câu hỏi trong một quy trình làm việc RAG",
+explain: "Agentic RAG có thể sử dụng các công cụ khác nhau, bao gồm các công cụ dựa trên tài liệu.",
+},
+{
+text: "Nó tự động trả lời các câu hỏi mà không cần công cụ, giống như một chatbot",
+explain: "Agentic RAG có sử dụng các công cụ để trả lời các câu hỏi.",
+},
+{
+text: "Nó có thể quyết định sử dụng bất kỳ công cụ nào để trả lời các câu hỏi, bao gồm cả các công cụ RAG",
+explain: "Agentic RAG có sự linh hoạt để sử dụng các công cụ khác nhau để trả lời các câu hỏi.",
+correct: true
+},
+{
+text: "Nó chỉ hoạt động với Function Calling Agents",
+explain: "Agentic RAG không giới hạn ở Function Calling Agents.",
+}
+]}
+/>
+
+---
+
+
+Đã hiểu chưa? Tuyệt vời! Bây giờ hãy **tóm tắt ngắn gọn về chương này!**

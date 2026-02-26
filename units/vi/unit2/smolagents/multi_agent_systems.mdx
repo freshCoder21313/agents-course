@@ -1,0 +1,412 @@
+<CourseFloatingBanner 
+  classNames="absolute z-10 right-0 top-0"
+  notebooks={[
+    {label: "Google Colab", value: "https://colab.research.google.com/#fileId=https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/multiagent_notebook.ipynb"},
+]}
+askForHelpUrl="http://hf.co/join/discord" />
+
+# Hệ thống Đa Agent (Multi-Agent Systems)
+
+Các hệ thống đa agent cho phép **các agent chuyên biệt cộng tác trong các tác vụ phức tạp**, cải thiện tính mô-đun, khả năng mở rộng và độ mạnh mẽ. Thay vì dựa vào một agent duy nhất, các tác vụ được phân phối giữa các agent có khả năng riêng biệt.  
+
+Trong **smolagents**, các agent khác nhau có thể được kết hợp để tạo mã Python, gọi các công cụ bên ngoài, thực hiện tìm kiếm trên web và hơn thế nữa. Bằng cách điều phối các agent này, chúng ta có thể tạo ra các quy trình làm việc mạnh mẽ.
+
+Một thiết lập điển hình có thể bao gồm:
+- Một **Manager Agent** để ủy quyền tác vụ  
+- Một **Code Interpreter Agent** để thực thi mã  
+- Một **Web Search Agent** để truy xuất thông tin  
+
+Sơ đồ dưới đây minh họa một kiến trúc đa agent đơn giản, trong đó một **Manager Agent** phối hợp một **Code Interpreter Tool** và một **Web Search Agent**, đến lượt nó sử dụng các công cụ như `DuckDuckGoSearchTool` và `VisitWebpageTool` để thu thập thông tin liên quan.
+
+<img src="https://mermaid.ink/img/pako:eNp1kc1qhTAQRl9FUiQb8wIpdNO76eKubrmFks1oRg3VSYgjpYjv3lFL_2hnMWQOJwn5sqgmelRWleUSKLAtFs09jqhtoWuYUFfFAa6QA9QDTnpzamheuhxn8pt40-6l13UtS0ddhtQXj6dbR4XUGQg6zEYasTF393KjeSDGnDJKNxzj8I_7hLW5IOSmP9CH9hv_NL-d94d4DVNg84p1EnK4qlIj5hGClySWbadT-6OdsrL02MI8sFOOVkciw8zx8kaNspxnrJQE0fXKtjBMMs3JA-MpgOQwftIE9Bzj14w-cMznI_39E9Z3p0uFoA?type=png" style='background: white;'>
+
+## Hệ thống Đa Agent trong Hành động  
+
+Một hệ thống đa agent bao gồm nhiều agent chuyên biệt làm việc cùng nhau dưới sự phối hợp của một **Orchestrator Agent**. Cách tiếp cận này cho phép các quy trình làm việc phức tạp bằng cách phân phối các tác vụ giữa các agent có vai trò riêng biệt.  
+
+Ví dụ, một **hệ thống Multi-Agent RAG** có thể tích hợp:  
+- Một **Web Agent** để duyệt internet.  
+- Một **Retriever Agent** để lấy thông tin từ các cơ sở tri thức.  
+- Một **Image Generation Agent** để tạo hình ảnh.  
+
+Tất cả các agent này hoạt động dưới một orchestrator quản lý việc ủy quyền và tương tác tác vụ.  
+
+## Giải quyết một tác vụ phức tạp với phân cấp đa agent
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/multiagent_notebook.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Buổi chiêu đãi đang đến gần! Với sự giúp đỡ của bạn, Alfred hiện đã gần hoàn tất việc chuẩn bị.
+
+Nhưng bây giờ có một vấn đề: chiếc Batmobile đã biến mất. Alfred cần tìm một sự thay thế, và tìm nó thật nhanh.
+
+May mắn thay, một vài bộ phim tiểu sử đã được thực hiện về cuộc đời của Bruce Wayne, vì vậy có lẽ Alfred có thể lấy được một chiếc xe bị bỏ lại trên một trong những trường quay phim, và tái thiết kế nó theo các tiêu chuẩn hiện đại, chắc chắn sẽ bao gồm tùy chọn tự lái hoàn toàn.
+
+Nhưng điều này có thể ở bất cứ đâu tại các địa điểm quay phim trên khắp thế giới - có thể là rất nhiều.
+
+Vì vậy Alfred muốn sự giúp đỡ của bạn. Bạn có thể xây dựng một agent có khả năng giải quyết tác vụ này không?
+
+> 👉 Tìm tất cả các địa điểm quay phim Batman trên thế giới, tính toán thời gian để chuyển bằng thuyền đến đó, và thể hiện chúng trên bản đồ, với màu sắc thay đổi theo thời gian chuyển bằng thuyền. Đồng thời thể hiện một số nhà máy siêu xe với cùng thời gian chuyển bằng thuyền.
+
+Hãy xây dựng cái này!
+
+Ví dụ này cần một số gói bổ sung, vì vậy hãy cài đặt chúng trước:
+
+```bash
+pip install 'smolagents[litellm]' plotly geopandas shapely kaleido -q
+```
+
+### Đầu tiên chúng ta tạo một công cụ để lấy thời gian chuyển bằng máy bay chở hàng.
+
+```python
+import math
+from typing import Optional, Tuple
+
+from smolagents import tool
+
+
+@tool
+def calculate_cargo_travel_time(
+    origin_coords: Tuple[float, float],
+    destination_coords: Tuple[float, float],
+    cruising_speed_kmh: Optional[float] = 750.0,  # Tốc độ trung bình cho máy bay chở hàng
+) -> float:
+    """
+    Tính toán thời gian di chuyển cho một máy bay chở hàng giữa hai điểm trên Trái đất sử dụng khoảng cách vòng tròn lớn (great-circle distance).
+
+    Args:
+        origin_coords: Tuple của (vĩ độ, kinh độ) cho điểm bắt đầu
+        destination_coords: Tuple của (vĩ độ, kinh độ) cho điểm đến
+        cruising_speed_kmh: Tốc độ hành trình tùy chọn tính bằng km/h (mặc định là 750 km/h cho máy bay chở hàng điển hình)
+
+    Returns:
+        float: Thời gian di chuyển ước tính tính bằng giờ
+
+    Example:
+        >>> # Chicago (41.8781° N, 87.6298° W) đến Sydney (33.8688° S, 151.2093° E)
+        >>> result = calculate_cargo_travel_time((41.8781, -87.6298), (-33.8688, 151.2093))
+    """
+
+    def to_radians(degrees: float) -> float:
+        return degrees * (math.pi / 180)
+
+    # Trích xuất tọa độ
+    lat1, lon1 = map(to_radians, origin_coords)
+    lat2, lon2 = map(to_radians, destination_coords)
+
+    # Bán kính Trái đất tính bằng km
+    EARTH_RADIUS_KM = 6371.0
+
+    # Tính khoảng cách vòng tròn lớn sử dụng công thức haversine
+    dlon = lon2 - lon1
+    dlat = lat2 - lat1
+
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    )
+    c = 2 * math.asin(math.sqrt(a))
+    distance = EARTH_RADIUS_KM * c
+
+    # Thêm 10% để tính đến các tuyến đường không trực tiếp và kiểm soát không lưu
+    actual_distance = distance * 1.1
+
+    # Tính thời gian bay
+    # Thêm 1 giờ cho các thủ tục cất cánh và hạ cánh
+    flight_time = (actual_distance / cruising_speed_kmh) + 1.0
+
+    # Định dạng kết quả
+    return round(flight_time, 2)
+
+
+print(calculate_cargo_travel_time((41.8781, -87.6298), (-33.8688, 151.2093)))
+```
+
+### Thiết lập agent
+
+Đối với nhà cung cấp model, chúng ta sử dụng Together AI, một trong những [nhà cung cấp suy luận mới trên Hub](https://huggingface.co/blog/inference-providers)!
+
+GoogleSearchTool sử dụng [Serper API](https://serper.dev) để tìm kiếm trên web, vì vậy điều này yêu cầu thiết lập biến môi trường `SERPAPI_API_KEY` và truyền `provider="serpapi"` hoặc có `SERPER_API_KEY` và truyền `provider=serper`.
+
+Nếu bạn không có thiết lập nhà cung cấp Serp API nào, bạn có thể sử dụng `DuckDuckGoSearchTool` nhưng hãy cẩn thận vì nó có giới hạn tốc độ.
+
+```python
+import os
+from PIL import Image
+from smolagents import CodeAgent, GoogleSearchTool, InferenceClientModel, VisitWebpageTool
+
+model = InferenceClientModel(model_id="Qwen/Qwen2.5-Coder-32B-Instruct", provider="together")
+```
+
+Chúng ta có thể bắt đầu bằng cách tạo một agent đơn giản làm cơ sở để cung cấp cho chúng ta một báo cáo đơn giản.
+
+```python
+task = """Tìm tất cả các địa điểm quay phim Batman trên thế giới, tính toán thời gian để chuyển bằng máy bay chở hàng đến đây (chúng ta đang ở Gotham, 40.7128° N, 74.0060° W), và trả lại chúng cho tôi dưới dạng pandas dataframe.
+Cũng cung cấp cho tôi một số nhà máy siêu xe có cùng thời gian chuyển bằng máy bay chở hàng."""
+```
+
+```python
+agent = CodeAgent(
+    model=model,
+    tools=[GoogleSearchTool("serper"), VisitWebpageTool(), calculate_cargo_travel_time],
+    additional_authorized_imports=["pandas"],
+    max_steps=20,
+)
+```
+
+```python
+result = agent.run(task)
+```
+
+```python
+result
+```
+
+Trong trường hợp của chúng ta, nó tạo ra đầu ra này:
+
+```python
+|  | Location                                             | Travel Time to Gotham (hours) |
+|--|------------------------------------------------------|------------------------------|
+| 0  | Necropolis Cemetery, Glasgow, Scotland, UK         | 8.60                         |
+| 1  | St. George's Hall, Liverpool, England, UK         | 8.81                         |
+| 2  | Two Temple Place, London, England, UK             | 9.17                         |
+| 3  | Wollaton Hall, Nottingham, England, UK           | 9.00                         |
+| 4  | Knebworth House, Knebworth, Hertfordshire, UK    | 9.15                         |
+| 5  | Acton Lane Power Station, Acton Lane, Acton, UK  | 9.16                         |
+| 6  | Queensboro Bridge, New York City, USA            | 1.01                         |
+| 7  | Wall Street, New York City, USA                  | 1.00                         |
+| 8  | Mehrangarh Fort, Jodhpur, Rajasthan, India       | 18.34                        |
+| 9  | Turda Gorge, Turda, Romania                      | 11.89                        |
+| 10 | Chicago, USA                                     | 2.68                         |
+| 11 | Hong Kong, China                                 | 19.99                        |
+| 12 | Cardington Studios, Northamptonshire, UK        | 9.10                         |
+| 13 | Warner Bros. Leavesden Studios, Hertfordshire, UK | 9.13                         |
+| 14 | Westwood, Los Angeles, CA, USA                  | 6.79                         |
+| 15 | Woking, UK (McLaren)                             | 9.13                         |
+```
+
+Chúng ta đã có thể cải thiện điều này một chút bằng cách thêm vào một số bước lập kế hoạch chuyên dụng và thêm nhiều prompting hơn.
+
+Các bước lập kế hoạch cho phép agent suy nghĩ trước và lên kế hoạch cho các bước tiếp theo của nó, điều này có thể hữu ích cho các tác vụ phức tạp hơn.
+
+```python
+agent.planning_interval = 4
+
+detailed_report = agent.run(f"""
+Bạn là một chuyên gia phân tích. Bạn thực hiện các báo cáo toàn diện sau khi truy cập nhiều trang web.
+Đừng ngần ngại tìm kiếm nhiều truy vấn cùng một lúc trong một vòng lặp for.
+Đối với mỗi điểm dữ liệu mà bạn tìm thấy, hãy truy cập url nguồn để xác nhận các con số.
+
+{task}
+""")
+
+print(detailed_report)
+```
+
+```python
+detailed_report
+```
+
+Trong trường hợp của chúng ta, nó tạo ra đầu ra này:
+
+```python
+|  | Location                                         | Travel Time (hours) |
+|--|--------------------------------------------------|---------------------|
+| 0  | Bridge of Sighs, Glasgow Necropolis, Glasgow, UK | 8.6                 |
+| 1  | Wishart Street, Glasgow, Scotland, UK         | 8.6                 |
+```
+
+
+Nhờ những thay đổi nhanh chóng này, chúng ta đã có được một báo cáo ngắn gọn hơn nhiều bằng cách đơn giản là cung cấp cho agent của chúng ta một prompt chi tiết và cung cấp cho nó khả năng lập kế hoạch!
+
+Cửa sổ ngữ cảnh của model đang nhanh chóng đầy lên. Vì vậy **nếu chúng ta yêu cầu agent của mình kết hợp kết quả của tìm kiếm chi tiết với một tìm kiếm khác, nó sẽ chậm hơn và nhanh chóng tăng số lượng token và chi phí**.
+
+➡️ Chúng ta cần cải thiện cấu trúc của hệ thống của mình.
+
+### ✌️ Chia tách tác vụ giữa hai agent
+
+Các cấu trúc đa agent cho phép tách biệt bộ nhớ giữa các tác vụ phụ khác nhau, với hai lợi ích lớn:
+- Mỗi agent tập trung hơn vào tác vụ cốt lõi của nó, do đó hiệu suất cao hơn
+- Tách biệt bộ nhớ làm giảm số lượng input tokens ở mỗi bước, do đó giảm độ trễ và chi phí.
+
+Hãy tạo một nhóm với một web search agent chuyên dụng, được quản lý bởi một agent khác.
+
+Manager agent nên có khả năng vẽ đồ thị để viết báo cáo cuối cùng của nó: vì vậy hãy cung cấp cho nó quyền truy cập vào các import bổ sung, bao gồm `plotly`, và `geopandas` + `shapely` để vẽ đồ thị không gian.
+
+```python
+model = InferenceClientModel(
+    "Qwen/Qwen2.5-Coder-32B-Instruct", provider="together", max_tokens=8096
+)
+
+web_agent = CodeAgent(
+    model=model,
+    tools=[
+        GoogleSearchTool(provider="serper"),
+        VisitWebpageTool(),
+        calculate_cargo_travel_time,
+    ],
+    name="web_agent",
+    description="Browses the web to find information",
+    verbosity_level=0,
+    max_steps=10,
+)
+```
+
+Manager agent sẽ cần thực hiện một số công việc trí óc nặng nhọc.
+
+Vì vậy, chúng ta cung cấp cho nó model mạnh hơn [DeepSeek-R1](https://huggingface.co/deepseek-ai/DeepSeek-R1), và thêm một `planning_interval` vào hỗn hợp.
+
+```python
+from smolagents.utils import encode_image_base64, make_image_url
+from smolagents import OpenAIServerModel
+
+
+def check_reasoning_and_plot(final_answer, agent_memory):
+    multimodal_model = OpenAIServerModel("gpt-4o", max_tokens=8096)
+    filepath = "saved_map.png"
+    assert os.path.exists(filepath), "Make sure to save the plot under saved_map.png!"
+    image = Image.open(filepath)
+    prompt = (
+        f"Đây là một tác vụ do người dùng đưa ra và các bước của agent: {agent_memory.get_succinct_steps()}. Còn đây là biểu đồ đã được tạo."
+        "Vui lòng kiểm tra xem quy trình suy luận và biểu đồ có chính xác không: chúng có trả lời chính xác tác vụ đã cho không?"
+        "Trước tiên hãy liệt kê lý do tại sao có/không, sau đó viết quyết định cuối cùng của bạn: PASS bằng chữ in hoa nếu đạt yêu cầu, FAIL nếu không."
+        "Đừng quá khắt khe: nếu biểu đồ giải quyết được phần lớn tác vụ, nó sẽ vượt qua."
+        "Để vượt qua, biểu đồ nên được tạo bằng px.scatter_map và không phải bất kỳ phương pháp nào khác (scatter_map trông đẹp hơn)."
+    )
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": prompt,
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {"url": make_image_url(encode_image_base64(image))},
+                },
+            ],
+        }
+    ]
+    output = multimodal_model(messages).content
+    print("Feedback: ", output)
+    if "FAIL" in output:
+        raise Exception(output)
+    return True
+
+
+manager_agent = CodeAgent(
+    model=InferenceClientModel("deepseek-ai/DeepSeek-R1", provider="together", max_tokens=8096),
+    tools=[calculate_cargo_travel_time],
+    managed_agents=[web_agent],
+    additional_authorized_imports=[
+        "geopandas",
+        "plotly",
+        "shapely",
+        "json",
+        "pandas",
+        "numpy",
+    ],
+    planning_interval=5,
+    verbosity_level=2,
+    final_answer_checks=[check_reasoning_and_plot],
+    max_steps=15,
+)
+```
+
+Hãy kiểm tra xem nhóm này trông như thế nào:
+
+```python
+manager_agent.visualize()
+```
+
+Điều này sẽ tạo ra một cái gì đó như thế này, giúp chúng ta hiểu cấu trúc và mối quan hệ giữa các agent và công cụ được sử dụng:
+
+```python
+CodeAgent | deepseek-ai/DeepSeek-R1
+├── ✅ Authorized imports: ['geopandas', 'plotly', 'shapely', 'json', 'pandas', 'numpy']
+├── 🛠️ Tools:
+│   ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│   ┃ Name                        ┃ Description                           ┃ Arguments                             ┃
+│   ┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   │ calculate_cargo_travel_time │ Calculate the travel time for a cargo │ origin_coords (`array`): Tuple of     │
+│   │                             │ plane between two points on Earth     │ (latitude, longitude) for the         │
+│   │                             │ using great-circle distance.          │ starting point                        │
+│   │                             │                                       │ destination_coords (`array`): Tuple   │
+│   │                             │                                       │ of (latitude, longitude) for the      │
+│   │                             │                                       │ destination                           │
+│   │                             │                                       │ cruising_speed_kmh (`number`):        │
+│   │                             │                                       │ Optional cruising speed in km/h       │
+│   │                             │                                       │ (defaults to 750 km/h for typical     │
+│   │                             │                                       │ cargo planes)                         │
+│   │ final_answer                │ Provides a final answer to the given  │ answer (`any`): The final answer to   │
+│   │                             │ problem.                              │ the problem                           │
+│   └─────────────────────────────┴───────────────────────────────────────┴───────────────────────────────────────┘
+└── 🤖 Managed agents:
+    └── web_agent | CodeAgent | Qwen/Qwen2.5-Coder-32B-Instruct
+        ├── ✅ Authorized imports: []
+        ├── 📝 Description: Browses the web to find information
+        └── 🛠️ Tools:
+            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+            ┃ Name                        ┃ Description                       ┃ Arguments                         ┃
+            ┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+            │ web_search                  │ Performs a google web search for  │ query (`string`): The search      │
+            │                             │ your query then returns a string  │ query to perform.                 │
+            │                             │ of the top search results.        │ filter_year (`integer`):          │
+            │                             │                                   │ Optionally restrict results to a  │
+            │                             │                                   │ certain year                      │
+            │ visit_webpage               │ Visits a webpage at the given url │ url (`string`): The url of the    │
+            │                             │ and reads its content as a        │ webpage to visit.                 │
+            │                             │ markdown string. Use this to      │                                   │
+            │                             │ browse webpages.                  │                                   │
+            │ calculate_cargo_travel_time │ Calculate the travel time for a   │ origin_coords (`array`): Tuple of │
+            │                             │ cargo plane between two points on │ (latitude, longitude) for the     │
+            │                             │ Earth using great-circle          │ starting point                    │
+            │                             │ distance.                         │ destination_coords (`array`):     │
+            │                             │                                   │ Tuple of (latitude, longitude)    │
+            │                             │                                   │ for the destination               │
+            │                             │                                   │ cruising_speed_kmh (`number`):    │
+            │                             │                                   │ Optional cruising speed in km/h   │
+            │                             │                                   │ (defaults to 750 km/h for typical │
+            │                             │                                   │ cargo planes)                     │
+            │ final_answer                │ Provides a final answer to the    │ answer (`any`): The final answer  │
+            │                             │ given problem.                    │ to the problem                    │
+            └─────────────────────────────┴───────────────────────────────────┴───────────────────────────────────┘
+```
+
+```python
+manager_agent.run("""
+Tìm tất cả các địa điểm quay phim Batman trên thế giới, tính toán thời gian để chuyển bằng máy bay chở hàng đến đây (chúng ta đang ở Gotham, 40.7128° N, 74.0060° W).
+Cũng cung cấp cho tôi một số nhà máy siêu xe có cùng thời gian chuyển bằng máy bay chở hàng. Bạn cần ít nhất tổng cộng 6 điểm.
+Thể hiện điều này dưới dạng bản đồ không gian của thế giới, với các địa điểm được thể hiện dưới dạng các điểm phân tán với màu sắc phụ thuộc vào thời gian di chuyển, và lưu nó vào saved_map.png!
+
+Dưới đây là một ví dụ về cách vẽ và trả về một bản đồ:
+import plotly.express as px
+df = px.data.carshare()
+fig = px.scatter_map(df, lat="centroid_lat", lon="centroid_lon", text="name", color="peak_hour", size=100,
+     color_continuous_scale=px.colors.sequential.Magma, size_max=15, zoom=1)
+fig.show()
+fig.write_image("saved_image.png")
+final_answer(fig)
+
+Không bao giờ cố gắng xử lý chuỗi bằng mã: khi bạn có một chuỗi để đọc, chỉ cần in nó ra và bạn sẽ thấy nó.
+""")
+```
+
+Tôi không biết nó đã diễn ra như thế nào trong lần chạy của bạn, nhưng trong lần chạy của tôi, manager agent đã phân chia khéo léo các nhiệm vụ được giao cho web agent thành `1. Search for Batman filming locations` (Tìm kiếm các địa điểm quay phim Batman), sau đó `2. Find supercar factories` (Tìm các nhà máy siêu xe), trước khi tổng hợp các danh sách và vẽ bản đồ.
+
+Hãy xem bản đồ trông như thế nào bằng cách kiểm tra trực tiếp từ trạng thái agent:
+
+```python
+manager_agent.python_executor.state["fig"]
+```
+
+Điều này sẽ xuất ra bản đồ:
+
+![Multiagent system example output map](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/smolagents/output_map.png)
+
+## Tài nguyên
+
+- [Hệ thống Đa Agent](https://huggingface.co/docs/smolagents/main/en/examples/multiagents) – Tổng quan về các hệ thống đa agent.  
+- [Agentic RAG là gì?](https://weaviate.io/blog/what-is-agentic-rag) – Giới thiệu về Agentic RAG.  
+- [Công thức Hệ thống RAG Đa Agent 🤖🤝🤖](https://huggingface.co/learn/cookbook/multiagent_rag_system) – Hướng dẫn từng bước để xây dựng một hệ thống RAG đa agent.  

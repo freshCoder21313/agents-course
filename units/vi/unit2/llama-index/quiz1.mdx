@@ -1,0 +1,117 @@
+# Bài kiểm tra nhỏ (Không lấy điểm) [[quiz1]]
+
+Cho đến nay, chúng ta đã thảo luận về các thành phần và công cụ chính được sử dụng trong LlamaIndex.
+Đã đến lúc làm một bài kiểm tra ngắn, vì **tự kiểm tra** là cách tốt nhất để học và [tránh ảo tưởng về năng lực (illusion of competence)](https://www.coursera.org/lecture/learning-how-to-learn/illusions-of-competence-BuFzf).
+Điều này sẽ giúp bạn tìm ra **nơi bạn cần củng cố kiến thức của mình**.
+
+Đây là một bài kiểm tra tùy chọn và nó không được chấm điểm.
+
+### Q1: QueryEngine là gì?
+Câu nào sau đây mô tả tốt nhất một thành phần QueryEngine?
+
+<Question
+choices={[
+{
+text: "Một hệ thống chỉ xử lý văn bản tĩnh mà không có bất kỳ khả năng truy xuất nào.",
+explain: "Một QueryEngine phải có khả năng truy xuất và xử lý thông tin liên quan.",
+},
+{
+text: "Một thành phần tìm kiếm và truy xuất thông tin liên quan như một phần của quá trình RAG.",
+explain: "Điều này nắm bắt mục đích cốt lõi của một thành phần QueryEngine.",
+correct: true
+},
+{
+text: "Một công cụ chỉ lưu trữ các vector embeddings mà không có chức năng tìm kiếm.",
+explain: "Một QueryEngine làm được nhiều việc hơn là chỉ lưu trữ các embeddings - nó tích cực tìm kiếm và truy xuất thông tin.",
+},
+{
+text: "Một thành phần chỉ đánh giá chất lượng phản hồi.",
+explain: "Đánh giá tách biệt với mục đích truy xuất chính của QueryEngine.",
+}
+]}
+/>
+
+---
+
+### Q2: Mục đích của FunctionTools là gì?
+Tại sao FunctionTools lại quan trọng đối với một Agent?
+
+<Question
+choices={[
+{
+text: "Để xử lý lượng lớn dữ liệu lưu trữ.",
+explain: "FunctionTools không chủ yếu dành cho lưu trữ dữ liệu.",
+},
+{
+text: "Để chuyển đổi các hàm Python thành các công cụ mà một agent có thể sử dụng.",
+explain: "FunctionTools bao bọc các hàm Python để làm cho chúng có thể truy cập được cho các agent.",
+correct: true
+},
+{
+text: "Để cho phép các agent tạo ra các định nghĩa hàm ngẫu nhiên.",
+explain: "FunctionTools phục vụ mục đích cụ thể là làm cho các hàm có sẵn cho các agent.",
+},
+{
+text: "Để chỉ xử lý dữ liệu văn bản.",
+explain: "FunctionTools có thể làm việc với nhiều loại hàm khác nhau, không chỉ xử lý văn bản.",
+}
+]}
+/>
+
+---
+
+### Q3: Toolspecs trong LlamaIndex là gì?
+Mục đích chính của Toolspecs là gì?
+
+<Question
+choices={[
+{
+text: "Chúng là các thành phần dư thừa không thêm chức năng.",
+explain: "Toolspecs phục vụ một mục đích quan trọng trong hệ sinh thái LlamaIndex.",
+},
+{
+text: "Chúng là các bộ công cụ do cộng đồng tạo ra giúp mở rộng khả năng của agent.",
+explain: "Toolspecs cho phép cộng đồng chia sẻ và tái sử dụng các công cụ.",
+correct: true
+},
+{
+text: "Chúng chỉ được sử dụng để quản lý bộ nhớ.",
+explain: "Toolspecs là về việc cung cấp các công cụ, không phải quản lý bộ nhớ.",
+},
+{
+text: "Chúng chỉ hoạt động với xử lý văn bản.",
+explain: "Toolspecs có thể bao gồm nhiều loại công cụ khác nhau, không chỉ xử lý văn bản.",
+}
+]}
+/>
+
+---
+
+### Q4: Điều gì là Bắt buộc để tạo ra một công cụ?
+Thông tin nào phải được bao gồm khi tạo một công cụ?
+
+<Question
+choices={[
+{
+text: "Phải định nghĩa một hàm, một tên và một mô tả.",
+explain: "Mặc dù tất cả những điều này tạo nên một công cụ, tên và mô tả có thể được phân tích cú pháp từ hàm và docstring.",
+},
+{
+text: "Chỉ cần tên là bắt buộc.",
+explain: "Một hàm và mô tả/docstring cũng được yêu cầu cho tài liệu công cụ phù hợp.",
+},
+{
+text: "Chỉ cần mô tả là bắt buộc.",
+explain: "Một hàm là bắt buộc để chúng ta có mã để chạy khi một agent chọn một công cụ.",
+},
+{
+text: "Chỉ có hàm là bắt buộc.",
+explain: "Tên và mô tả mặc định là tên và docstring từ hàm được cung cấp.",
+correct: true
+}
+]}
+/>
+
+---
+
+Chúc mừng bạn đã hoàn thành Bài kiểm tra này 🥳, nếu bạn bỏ lỡ một số yếu tố, hãy dành thời gian đọc lại chương để củng cố kiến thức của bạn. Nếu bạn vượt qua, bạn đã sẵn sàng để đi sâu hơn vào việc xây dựng với các thành phần này!

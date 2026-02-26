@@ -1,0 +1,73 @@
+<CourseFloatingBanner 
+  classNames="absolute z-10 right-0 top-0"
+  notebooks={[
+    {label: "Google Colab", value: "https://colab.research.google.com/#fileId=https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/tool_calling_agents.ipynb"},
+]}
+askForHelpUrl="http://hf.co/join/discord" />
+
+# Viết hành động dưới dạng đoạn mã hoặc khối JSON
+
+> [!TIP]
+> Bạn có thể theo dõi mã trong <a href="https://huggingface.co/agents-course/notebooks/blob/main/unit2/smolagents/tool_calling_agents.ipynb" target="_blank">notebook này</a> mà bạn có thể chạy bằng Google Colab.
+
+Tool Calling Agents là loại agent thứ hai có sẵn trong `smolagents`. Không giống như Code Agents sử dụng các đoạn mã Python, các agent này **sử dụng các khả năng gọi công cụ tích hợp sẵn của các nhà cung cấp LLM** để tạo ra các lệnh gọi công cụ dưới dạng **cấu trúc JSON**. Đây là cách tiếp cận tiêu chuẩn được sử dụng bởi OpenAI, Anthropic và nhiều nhà cung cấp khác.
+
+Hãy xem một ví dụ. Khi Alfred muốn tìm kiếm các dịch vụ ăn uống và ý tưởng tiệc tùng, một `CodeAgent` sẽ tạo và chạy mã Python như thế này:
+
+```python
+for query in [
+    "Best catering services in Gotham City", 
+    "Party theme ideas for superheroes"
+]:
+    print(web_search(f"Search for: {query}"))
+```
+
+Một `ToolCallingAgent` thay vào đó sẽ tạo một cấu trúc JSON:
+
+```python
+[
+    {"name": "web_search", "arguments": "Best catering services in Gotham City"},
+    {"name": "web_search", "arguments": "Party theme ideas for superheroes"}
+]
+```
+
+Khối JSON này sau đó được sử dụng để thực thi các lệnh gọi công cụ.
+
+Trong khi `smolagents` chủ yếu tập trung vào `CodeAgents` vì [chúng hoạt động tốt hơn về tổng thể](https://huggingface.co/papers/2402.01030), `ToolCallingAgents` có thể hiệu quả cho các hệ thống đơn giản không yêu cầu xử lý biến hoặc các lệnh gọi công cụ phức tạp.
+
+![Code vs JSON Actions](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/code_vs_json_actions.png)  
+
+## Tool Calling Agents hoạt động như thế nào?  
+
+Tool Calling Agents tuân theo cùng một quy trình làm việc nhiều bước như Code Agents (xem [phần trước](./code_agents) để biết chi tiết). 
+
+Sự khác biệt chính nằm ở **cách chúng cấu trúc các hành động của mình**: thay vì mã thực thi, chúng **tạo ra các đối tượng JSON chỉ định tên công cụ và các đối số**. Hệ thống sau đó **phân tích các hướng dẫn này** để thực thi các công cụ thích hợp.
+
+## Ví dụ: Chạy một Tool Calling Agent  
+
+Hãy xem lại ví dụ trước nơi Alfred bắt đầu chuẩn bị tiệc, nhưng lần này chúng ta sẽ sử dụng một `ToolCallingAgent` để làm nổi bật sự khác biệt. Chúng ta sẽ xây dựng một agent có thể tìm kiếm trên web bằng DuckDuckGo, giống như trong ví dụ Code Agent của chúng ta. Sự khác biệt duy nhất là loại agent - framework xử lý mọi thứ còn lại:
+
+```python
+from smolagents import ToolCallingAgent, WebSearchTool, InferenceClientModel
+
+agent = ToolCallingAgent(tools=[WebSearchTool()], model=InferenceClientModel())
+
+agent.run("Search for the best music recommendations for a party at the Wayne's mansion.")
+```
+
+Khi bạn kiểm tra dấu vết (trace) của agent, thay vì thấy `Executing parsed code:`, bạn sẽ thấy một cái gì đó giống như:
+
+```text
+╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Calling tool: 'web_search' with arguments: {'query': "best music recommendations for a party at Wayne's         │
+│ mansion"}                                                                                                       │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+```  
+
+Agent tạo ra một lệnh gọi công cụ có cấu trúc mà hệ thống xử lý để tạo ra đầu ra, thay vì trực tiếp thực thi mã như một `CodeAgent`.
+
+Bây giờ chúng ta đã hiểu cả hai loại agent, chúng ta có thể chọn loại phù hợp với nhu cầu của mình. Hãy tiếp tục khám phá `smolagents` để làm cho bữa tiệc của Alfred thành công rực rỡ! 🎉
+
+## Tài nguyên
+
+- [Tài liệu ToolCallingAgent](https://huggingface.co/docs/smolagents/v1.8.1/en/reference/agents#smolagents.ToolCallingAgent) - Tài liệu chính thức cho ToolCallingAgent

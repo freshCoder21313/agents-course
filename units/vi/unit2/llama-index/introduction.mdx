@@ -1,0 +1,30 @@
+# Giới thiệu về LlamaIndex
+
+Chào mừng bạn đến với mô-đun này, nơi bạn sẽ học cách xây dựng các agent được cung cấp sức mạnh bởi LLM bằng cách sử dụng bộ công cụ [LlamaIndex](https://www.llamaindex.ai/).
+
+LlamaIndex là **một bộ công cụ hoàn chỉnh để tạo ra các agent được cung cấp sức mạnh bởi LLM trên dữ liệu của bạn bằng cách sử dụng các chỉ mục (indexes) và quy trình làm việc (workflows)**. Trong khóa học này, chúng ta sẽ tập trung vào ba phần chính giúp xây dựng các agent trong LlamaIndex: **Thành phần (Components)**, **Agent và Công cụ (Agents and Tools)** và **Quy trình làm việc (Workflows)**.
+
+![LlamaIndex](https://huggingface.co/datasets/agents-course/course-images/resolve/main/en/unit2/llama-index/thumbnail.png)
+
+Hãy cùng xem xét các phần chính này của LlamaIndex và cách chúng giúp ích cho các agent:
+
+- **Các Thành phần (Components)**: Là các khối xây dựng cơ bản bạn sử dụng trong LlamaIndex. Chúng bao gồm những thứ như prompts, models và cơ sở dữ liệu. Các thành phần thường giúp kết nối LlamaIndex với các công cụ và thư viện khác.
+- **Các Công cụ (Tools)**: Các công cụ là những thành phần cung cấp các khả năng cụ thể như tìm kiếm, tính toán hoặc truy cập các dịch vụ bên ngoài. Chúng là các khối xây dựng cho phép agent thực hiện nhiệm vụ.
+- **Agent**: Agent là các thành phần tự chủ có thể sử dụng các công cụ và đưa ra quyết định. Chúng phối hợp việc sử dụng công cụ để hoàn thành các mục tiêu phức tạp.
+- **Quy trình làm việc (Workflows)**: Là các quy trình từng bước xử lý logic cùng nhau. Workflows hoặc agentic workflows là một cách để cấu trúc hành vi của agent mà không cần sử dụng tường minh các agent.
+
+
+## Điều gì làm cho LlamaIndex trở nên đặc biệt?
+
+Mặc dù LlamaIndex làm một số việc tương tự như các framework khác như smolagents, nó có một số lợi ích chính:
+
+- **Hệ thống Quy trình làm việc Rõ ràng (Clear Workflow System)**: Workflows giúp chia nhỏ cách các agent nên đưa ra quyết định từng bước bằng cách sử dụng cú pháp hướng sự kiện (event-driven) và ưu tiên bất đồng bộ (async-first). Điều này giúp bạn cấu trúc và tổ chức logic của mình một cách rõ ràng.
+- **Phân tích Tài liệu Nâng cao với LlamaParse**: LlamaParse được tạo ra dành riêng cho LlamaIndex, vì vậy việc tích hợp rất liền mạch, mặc dù đây là một tính năng trả phí.
+- **Nhiều Thành phần Sẵn sàng Sử dụng**: LlamaIndex đã ra đời được một thời gian, vì vậy nó hoạt động với rất nhiều framework khác. Điều này có nghĩa là nó có nhiều thành phần đã được kiểm tra và đáng tin cậy, như LLMs, retrievers, indexes, v.v.
+- **LlamaHub**: là một sổ đăng ký (registry) của hàng trăm thành phần, agent và công cụ này mà bạn có thể sử dụng trong LlamaIndex.
+
+Tất cả các khái niệm này đều cần thiết trong các kịch bản khác nhau để tạo ra các agent hữu ích.
+Trong các phần sau, chúng ta sẽ đi sâu vào từng khái niệm này.
+Sau khi nắm vững các khái niệm, chúng ta sẽ sử dụng những gì đã học để **tạo ra các trường hợp sử dụng ứng dụng với Alfred the agent**!
+
+Việc bắt tay vào làm việc với LlamaIndex thật thú vị phải không? Vậy chúng ta còn chờ gì nữa? Hãy bắt đầu bằng việc **tìm kiếm và cài đặt các tiện ích tích hợp mà chúng ta cần bằng LlamaHub! 🚀**
